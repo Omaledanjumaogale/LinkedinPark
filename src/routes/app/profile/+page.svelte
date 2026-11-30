@@ -67,7 +67,7 @@
 							<span class="text-muted">{section.label}</span>
 							<span class="stat-number text-[11px] {section.score >= 80 ? 'text-mint' : section.score >= 65 ? 'text-amber' : 'text-rose'}">{section.score}</span>
 						</div>
-						<div class="mt-1 h-1 overflow-hidden rounded-full bg-white/8">
+						<div class="mt-1 h-1 overflow-hidden rounded-full bg-ink/8">
 							<div class="h-full rounded-full {section.score >= 80 ? 'bg-mint' : section.score >= 65 ? 'bg-amber' : 'bg-rose'}" style={`width:${section.score}%`}></div>
 						</div>
 					</div>
@@ -161,7 +161,7 @@
 			</div>
 			<div class="flex gap-1 overflow-x-auto border-b border-line px-3 py-2 scroll-thin">
 				{#each headlineFormulas as formula, index}
-					<button class={['whitespace-nowrap rounded-md px-3 py-1.5 text-[10.5px] transition', formulaTab === index ? 'bg-white/8 text-ink' : 'text-faint hover:text-muted']} onclick={() => (formulaTab = index)}>{formula.name}</button>
+					<button class={['whitespace-nowrap rounded-md px-3 py-1.5 text-[10.5px] transition', formulaTab === index ? 'bg-ink/8 text-ink' : 'text-faint hover:text-muted']} onclick={() => (formulaTab = index)}>{formula.name}</button>
 				{/each}
 			</div>
 			<div class="p-5">

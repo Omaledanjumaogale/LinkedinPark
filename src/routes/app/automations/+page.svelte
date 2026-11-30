@@ -5,12 +5,12 @@
 	import { app, notify, toggleAutomation } from '$lib/store.svelte';
 
 	const accentHex: Record<string, string> = {
-		mint: '#6ee7d8',
-		blue: '#7aa2ff',
-		lime: '#b9f36b',
-		amber: '#f5c97b',
-		violet: '#c0a4ff',
-		rose: '#fb8fa3'
+		mint: 'var(--color-mint)',
+		blue: 'var(--color-blue)',
+		lime: 'var(--color-lime)',
+		amber: 'var(--color-amber)',
+		violet: 'var(--color-violet)',
+		rose: 'var(--color-rose)'
 	};
 </script>
 

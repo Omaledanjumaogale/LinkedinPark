@@ -164,19 +164,71 @@ export default defineSchema({
 		updatedAt: v.number()
 	}).index('by_slug', ['slug']),
 
-	/** LinkedIn publishing accounts (one member OAuth token per workspace). */
-	linkedinAccounts: defineTable({
-		workspaceSlug: v.string(),
-		memberUrn: v.string(),
-		name: v.string(),
-		email: v.optional(v.string()),
-		accessToken: v.string(),
-		scope: v.optional(v.string()),
+	/**
+	 * Composio-backed LinkedIn connections. Provider tokens never enter this
+	 * database: the row identifies the Composio connected account by id.
+	 */
+	socialConnections: defineTable({
+		userId: v.id('users'),
+		provider: v.literal('linkedin'),
+		composioConnectedAccountId: v.string(),
+		status: v.string(),
 		connectedAt: v.number(),
-		expiresAt: v.number()
+		updatedAt: v.number()
 	})
-		.index('by_workspace', ['workspaceSlug'])
-		.index('by_member', ['memberUrn']),
+		.index('by_user', ['userId'])
+		.index('by_account', ['composioConnectedAccountId']),
+
+	/** Company Pages the connected administrator can publish as. */
+	linkedinPages: defineTable({
+		userId: v.id('users'),
+		connectionId: v.string(),
+		organizationId: v.string(),
+		organizationUrn: v.string(),
+		name: v.string(),
+		vanityName: v.optional(v.string()),
+		logoUrl: v.optional(v.string()),
+		role: v.optional(v.string()),
+		active: v.boolean(),
+		discoveredAt: v.number()
+	})
+		.index('by_user', ['userId'])
+		.index('by_urn', ['organizationUrn']),
+
+	/** Publication ledger: the source of truth for quota and post URNs. */
+	postPublications: defineTable({
+		userId: v.id('users'),
+		postId: v.string(),
+		organizationUrn: v.string(),
+		text: v.string(),
+		status: v.string(),
+		linkedinPostUrn: v.optional(v.string()),
+		permalink: v.optional(v.string()),
+		error: v.optional(v.string()),
+		attempts: v.number(),
+		scheduledFor: v.optional(v.number()),
+		publishedAt: v.optional(v.number()),
+		createdAt: v.number(),
+		updatedAt: v.number()
+	})
+		.index('by_user', ['userId'])
+		.index('by_post', ['postId']),
+
+	/** Durable schedule queue mirrored from the R2 outbox. */
+	outbox: defineTable({
+		userId: v.id('users'),
+		publicationId: v.string(),
+		runAt: v.number(),
+		status: v.string(),
+		attempts: v.number(),
+		availableAt: v.number(),
+		leaseUntil: v.optional(v.number()),
+		lastError: v.optional(v.string()),
+		createdAt: v.number(),
+		updatedAt: v.number()
+	})
+		.index('by_status', ['status', 'availableAt'])
+		.index('by_user', ['userId']),
 
 	/** EWIN ecosystem heartbeat: standalone instances registering themselves. */
 	ecosystemInstances: defineTable({

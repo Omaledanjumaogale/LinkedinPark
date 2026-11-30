@@ -70,19 +70,19 @@
 			<svg viewBox={`0 0 ${w} ${h}`} class="w-full" role="img" aria-label="Reach and engagement over 12 weeks">
 				<defs>
 					<linearGradient id="anFill" x1="0" y1="0" x2="0" y2="1">
-						<stop offset="0" stop-color="#6ee7d8" stop-opacity="0.22" />
-						<stop offset="1" stop-color="#6ee7d8" stop-opacity="0" />
+						<stop offset="0" stop-color="var(--color-mint)" stop-opacity="0.22" />
+						<stop offset="1" stop-color="var(--color-mint)" stop-opacity="0" />
 					</linearGradient>
 				</defs>
 				{#each [0.3, 0.55, 0.8] as ratio}
-					<line x1="0" x2={w} y1={h * ratio} y2={h * ratio} stroke="rgba(255,255,255,0.05)" stroke-dasharray="3 5" />
+					<line x1="0" x2={w} y1={h * ratio} y2={h * ratio} stroke="var(--color-line)" stroke-dasharray="3 5" />
 				{/each}
 				<path d={impArea} fill="url(#anFill)" />
-				<path d={impLine} fill="none" stroke="#6ee7d8" stroke-width="2.4" stroke-linecap="round" />
-				<path d={engLine} fill="none" stroke="#7aa2ff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0" />
+				<path d={impLine} fill="none" stroke="var(--color-mint)" stroke-width="2.4" stroke-linecap="round" />
+				<path d={engLine} fill="none" stroke="var(--color-blue)" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0" />
 				{#each visible as point, i}
 					{#if i % 2 === 0}
-						<text x={(i / (visible.length - 1)) * w} y={h - 6} text-anchor="middle" fill="#667386" font-size="9" font-family="Inter">{point.label}</text>
+						<text x={(i / (visible.length - 1)) * w} y={h - 6} text-anchor="middle" fill="var(--color-faint)" font-size="9" font-family="Inter">{point.label}</text>
 					{/if}
 				{/each}
 			</svg>
@@ -108,7 +108,7 @@
 							{/if}
 						</span>
 					</div>
-					<div class="mt-1 h-2.5 overflow-hidden rounded-md bg-white/6">
+					<div class="mt-1 h-2.5 overflow-hidden rounded-md bg-ink/6">
 						<div class="h-full rounded-md bg-gradient-to-r {['from-mint to-teal-300', 'from-blue to-indigo-400', 'from-lime to-green-300', 'from-amber to-orange-300', 'from-violet to-purple-300'][index]}" style={`width:${Math.max(6, width)}%`}></div>
 					</div>
 					<div class="mt-1 text-[9px] text-faint">{stage.note}</div>
@@ -167,9 +167,9 @@
 					{#each donut as slice}
 						<circle cx="70" cy="70" r="54" fill="none" stroke={slice.color} stroke-width="16" stroke-dasharray={slice.dasharray} stroke-dashoffset={slice.dashoffset} transform="rotate(-90 70 70)" />
 					{/each}
-					<circle cx="70" cy="70" r="38" fill="#0d121a" />
-					<text x="70" y="66" text-anchor="middle" fill="#eef2f7" font-size="18" font-weight="600" font-family="Inter Tight">318</text>
-					<text x="70" y="82" text-anchor="middle" fill="#667386" font-size="8" font-family="Inter">LEADS</text>
+					<circle cx="70" cy="70" r="38" fill="var(--color-panel)" />
+					<text x="70" y="66" text-anchor="middle" fill="var(--color-ink)" font-size="18" font-weight="600" font-family="Inter Tight">318</text>
+					<text x="70" y="82" text-anchor="middle" fill="var(--color-faint)" font-size="8" font-family="Inter">LEADS</text>
 				</svg>
 			</div>
 		</div>

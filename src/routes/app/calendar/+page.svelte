@@ -4,6 +4,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import LinkedInPreview from '$lib/components/LinkedInPreview.svelte';
+	import LinkedInPush from '$lib/components/LinkedInPush.svelte';
 	import { app, deletePost, planWeek, publishPost, schedulePost, studio, updatePost } from '$lib/store.svelte';
 	import { formatDate } from '$lib/engine';
 	import type { Post } from '$lib/types';
@@ -15,6 +16,8 @@
 	let selectedPost = $state<Post | null>(null);
 	let scheduleOpen = $state(false);
 	let chosenDraft = $state('');
+	let pushOpen = $state(false);
+	let pushPost = $state<Post | null>(null);
 
 	const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 	const monthLabel = $derived(new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(cursor));
@@ -127,8 +130,8 @@
 					{#each ['All', 'Scheduled', 'Published', 'Draft', 'In review'] as status}<option value={status}>{status}</option>{/each}
 				</select>
 				<div class="flex rounded-md border border-line bg-panel-2 p-0.5">
-					<button class={['rounded px-2.5 py-1 text-[10px]', view === 'month' ? 'bg-white/8 text-ink' : 'text-faint']} onclick={() => (view = 'month')}>Month</button>
-					<button class={['rounded px-2.5 py-1 text-[10px]', view === 'agenda' ? 'bg-white/8 text-ink' : 'text-faint']} onclick={() => (view = 'agenda')}>Agenda</button>
+					<button class={['rounded px-2.5 py-1 text-[10px]', view === 'month' ? 'bg-ink/8 text-ink' : 'text-faint']} onclick={() => (view = 'month')}>Month</button>
+					<button class={['rounded px-2.5 py-1 text-[10px]', view === 'agenda' ? 'bg-ink/8 text-ink' : 'text-faint']} onclick={() => (view = 'agenda')}>Agenda</button>
 				</div>
 			</div>
 		</div>
@@ -142,11 +145,11 @@
 					{#if date}
 						{@const events = postsFor(date)}
 						<button
-							class={['group relative min-h-[104px] border-b border-r border-line p-1.5 text-left align-top transition hover:bg-white/3 md:min-h-[122px]', index % 7 === 6 ? 'border-r-0' : '']}
+							class={['group relative min-h-[104px] border-b border-r border-line p-1.5 text-left align-top transition hover:bg-ink/3 md:min-h-[122px]', index % 7 === 6 ? 'border-r-0' : '']}
 							onclick={() => openDay(date)}
 						>
 							<div class="flex items-center justify-between">
-								<span class={['grid h-5 w-5 place-items-center rounded-md text-[10px]', isToday(date) ? 'bg-mint text-[#061219] font-semibold' : 'text-muted']}>{date.getDate()}</span>
+								<span class={['grid h-5 w-5 place-items-center rounded-md text-[10px]', isToday(date) ? 'bg-mint text-accent-ink font-semibold' : 'text-muted']}>{date.getDate()}</span>
 								{#if events.length}<span class="font-mono text-[8px] text-faint">{events.length}</span>{/if}
 							</div>
 							<div class="mt-1 space-y-1">
@@ -172,7 +175,7 @@
 							<span class="absolute bottom-1 right-1 hidden text-mint group-hover:block"><Icon name="plus" size={10} /></span>
 						</button>
 					{:else}
-						<div class="min-h-[104px] border-b border-r border-line bg-black/10 md:min-h-[122px]"></div>
+						<div class="min-h-[104px] border-b border-r border-line bg-ink/[0.03] md:min-h-[122px]"></div>
 					{/if}
 				{/each}
 			</div>
@@ -186,7 +189,7 @@
 		{:else}
 			<div class="divide-y divide-line">
 				{#each [...monthPosts].sort((a, b) => (a.scheduledAt ?? a.publishedAt ?? '').localeCompare(b.scheduledAt ?? b.publishedAt ?? '')) as post}
-					<button class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-white/3" onclick={() => (selectedPost = post)}>
+					<button class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-ink/3" onclick={() => (selectedPost = post)}>
 						<div class="w-10 text-center">
 							<div class="font-mono text-[8px] uppercase text-faint">{new Date(post.scheduledAt ?? post.publishedAt ?? '').toLocaleDateString('en-GB', { month: 'short' })}</div>
 							<div class="stat-number text-[17px]">{new Date(post.scheduledAt ?? post.publishedAt ?? '').getDate()}</div>
@@ -214,7 +217,7 @@
 			</div>
 			<div class="divide-y divide-line">
 				{#each upcoming as post}
-					<button class="flex w-full items-start gap-2.5 px-4 py-3 text-left hover:bg-white/3" onclick={() => (selectedPost = post)}>
+					<button class="flex w-full items-start gap-2.5 px-4 py-3 text-left hover:bg-ink/3" onclick={() => (selectedPost = post)}>
 						<span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-blue/10 text-blue"><Icon name="calendar" size={11} /></span>
 						<div class="min-w-0 flex-1">
 							<div class="truncate text-[10.5px] font-medium">{post.title}</div>
@@ -285,7 +288,7 @@
 		{#if drafts.length}
 			{#each drafts as draft}
 				<label class={['flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition', chosenDraft === draft.id ? 'border-mint/40 bg-mint/8' : 'border-line hover:border-line-strong']}>
-					<input type="radio" name="draft" value={draft.id} bind:group={chosenDraft} class="mt-0.5 accent-[#6ee7d8]" />
+					<input type="radio" name="draft" value={draft.id} bind:group={chosenDraft} class="mt-0.5 accent-mint" />
 					<span class="min-w-0 flex-1">
 						<span class="flex items-center gap-2"><span class="truncate text-[11.5px] font-medium text-ink">{draft.title}</span><span class="chip !py-0 !px-1.5 text-[8px]">{draft.status}</span></span>
 						<span class="mt-0.5 line-clamp-1 block text-[9.5px] text-faint">{draft.body.split('\n')[0]}</span>
@@ -323,11 +326,47 @@
 				</div>
 				<button class="btn btn-secondary btn-sm w-full" onclick={() => { if (selectedPost) { updatePost(selectedPost.id, { status: 'In review' }); selectedPost = null; } }}>Move to review</button>
 				{#if selectedPost.status !== 'Published'}
-					<button class="btn btn-primary btn-sm w-full" onclick={() => { if (selectedPost) { publishPost(selectedPost.id); selectedPost = null; } }}>Publish now</button>
+					<button
+						class="btn btn-primary btn-sm w-full"
+						onclick={() => {
+							if (selectedPost) {
+								pushPost = selectedPost;
+								pushOpen = true;
+								selectedPost = null;
+							}
+						}}
+					>
+						<Icon name="send" size={11} /> Publish to LinkedIn
+					</button>
 					{#if selectedPost.status !== 'Scheduled'}<button class="btn btn-ghost btn-sm w-full" onclick={() => selectedPost && scheduleThisPost(selectedPost)}>Schedule next slot</button>{/if}
+					<button
+						class="btn btn-ghost btn-sm w-full"
+						onclick={() => {
+							if (selectedPost) {
+								publishPost(selectedPost.id);
+								selectedPost = null;
+							}
+						}}
+					>
+						Mark as published internally
+					</button>
 				{/if}
 				<button class="btn btn-ghost btn-sm w-full !text-rose" onclick={() => { if (selectedPost) { deletePost(selectedPost.id); selectedPost = null; } }}>Delete post</button>
 			</div>
 		</div>
 	{/if}
 </Modal>
+
+<LinkedInPush
+	open={pushOpen}
+	text={pushPost?.body ?? ''}
+	postId={pushPost?.id}
+	onclose={() => {
+		pushOpen = false;
+		pushPost = null;
+	}}
+	onpublished={(permalink) => {
+		if (pushPost) publishPost(pushPost.id, permalink);
+		pushPost = null;
+	}}
+/>

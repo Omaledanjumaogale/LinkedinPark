@@ -1,6 +1,6 @@
 <script lang="ts">
 	type Props = { values: number[]; width?: number; height?: number; color?: string; fill?: boolean; class?: string };
-	let { values, width = 120, height = 36, color = '#6ee7d8', fill = true, class: className = '' }: Props = $props();
+	let { values, width = 120, height = 36, color = 'var(--color-mint)', fill = true, class: className = '' }: Props = $props();
 	const id = $derived(`sp-${Math.random().toString(36).slice(2, 8)}`);
 	const min = $derived(Math.min(...values));
 	const max = $derived(Math.max(...values));

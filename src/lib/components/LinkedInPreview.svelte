@@ -30,7 +30,7 @@
 	});
 </script>
 
-<div class="overflow-hidden rounded-xl border border-white/10 bg-[#0b1017]">
+<div class="overflow-hidden rounded-xl border border-ink/10 bg-panel-2">
 	<div class="flex items-start gap-3 px-4 pt-4">
 		<Avatar name={author} hue={168} size={44} />
 		<div class="min-w-0 flex-1">
@@ -51,7 +51,7 @@
 	<div class="px-4 pb-3 pt-3">
 		<div class={['linkedin-body', !expanded ? 'post-clamp' : '']}>{body}</div>
 		{#if hashtags.length}
-			<div class="mt-2 flex flex-wrap gap-x-1.5 text-[12.5px] text-[#7aa2ff]">
+			<div class="mt-2 flex flex-wrap gap-x-1.5 text-[12.5px] text-blue">
 				{#each hashtags as tag}<span>{tag}</span>{/each}
 			</div>
 		{/if}
@@ -61,7 +61,7 @@
 	</div>
 
 	{#if media !== 'none'}
-		<div class="border-y border-white/8 bg-[#080c12]">
+		<div class="border-y border-ink/8 bg-canvas-2">
 			{#if media === 'image'}
 				<div class="relative flex aspect-[1.91/1] items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_30%_20%,rgba(110,231,216,.18),transparent_55%),radial-gradient(ellipse_at_80%_80%,rgba(122,162,255,.16),transparent_50%)] p-6">
 					<div class="text-center">
@@ -72,21 +72,21 @@
 					<div class="absolute inset-0 grid-lines opacity-40"></div>
 				</div>
 			{:else if media === 'carousel'}
-				<div class="relative flex aspect-[1.91/1] items-center justify-center overflow-hidden bg-[linear-gradient(135deg,#0b1a1c,#101827_55%,#151129)] p-6">
-					<div class="w-full max-w-sm rounded-lg border border-white/10 bg-black/25 p-5">
+				<div class="relative flex aspect-[1.91/1] items-center justify-center overflow-hidden bg-[linear-gradient(135deg,var(--color-panel-2),var(--color-panel-3)_55%,var(--color-panel-2))] p-6">
+					<div class="w-full max-w-sm rounded-lg border border-ink/10 bg-black/25 p-5">
 						<div class="font-mono text-[9px] uppercase tracking-[0.2em] text-amber">Playbook · 1 of 6</div>
 						<div class="mt-2 font-display text-[19px] font-semibold">The 3-question interview</div>
 						<div class="mt-3 space-y-2">
-							<div class="h-1.5 w-full rounded-full bg-white/10"></div>
-							<div class="h-1.5 w-4/5 rounded-full bg-white/8"></div>
-							<div class="h-1.5 w-2/3 rounded-full bg-white/6"></div>
+							<div class="h-1.5 w-full rounded-full bg-ink/10"></div>
+							<div class="h-1.5 w-4/5 rounded-full bg-ink/8"></div>
+							<div class="h-1.5 w-2/3 rounded-full bg-ink/6"></div>
 						</div>
 					</div>
 					<span class="absolute bottom-3 right-3 rounded-md bg-black/50 px-2 py-1 font-mono text-[9px] text-white/80">1 / 6</span>
 				</div>
 			{:else}
-				<div class="flex items-center gap-3 bg-[#0d141d] px-4 py-4">
-					<span class="grid h-10 w-10 place-items-center rounded-lg border border-white/10 bg-white/5 text-rose"><Icon name="source" size={18} /></span>
+				<div class="flex items-center gap-3 bg-panel-2 px-4 py-4">
+					<span class="grid h-10 w-10 place-items-center rounded-lg border border-ink/10 bg-ink/5 text-rose"><Icon name="source" size={18} /></span>
 					<div class="min-w-0">
 						<div class="truncate text-[12px] font-medium text-ink">Research-led growth playbook.pdf</div>
 						<div class="text-[10.5px] text-faint">8 pages · Fieldnote</div>
@@ -97,10 +97,10 @@
 	{/if}
 
 	{#if showFooter}
-		<div class="flex items-center justify-between border-b border-white/8 px-4 py-2 text-[10.5px] text-faint">
+		<div class="flex items-center justify-between border-b border-ink/8 px-4 py-2 text-[10.5px] text-faint">
 			<div class="flex items-center gap-1">
-				<span class="grid h-4 w-4 place-items-center rounded-full bg-[#378fe9] text-[8px] text-white">👍</span>
-				<span class="grid -ml-1 h-4 w-4 place-items-center rounded-full bg-[#d94a63] text-[8px] text-white">♥</span>
+				<span class="grid h-4 w-4 place-items-center rounded-full bg-blue text-[8px] text-white">👍</span>
+				<span class="grid -ml-1 h-4 w-4 place-items-center rounded-full bg-rose text-[8px] text-white">♥</span>
 				<span class="ml-1">{compact(stats.reactions || 0)}</span>
 			</div>
 			<div class="flex gap-2">
@@ -109,9 +109,9 @@
 				<span>{compact(stats.reposts || 0)} reposts</span>
 			</div>
 		</div>
-		<div class="grid grid-cols-4 border-b border-white/8">
+		<div class="grid grid-cols-4 border-b border-ink/8">
 			{#each [['thumb', 'Like'], ['comment', 'Comment'], ['repeat', 'Repost'], ['send', 'Send']] as [icon, label]}
-				<button class="flex items-center justify-center gap-1.5 py-2.5 text-[11px] font-medium text-muted hover:bg-white/5 hover:text-ink">
+				<button class="flex items-center justify-center gap-1.5 py-2.5 text-[11px] font-medium text-muted hover:bg-ink/5 hover:text-ink">
 					<Icon name={icon} size={14} /> {label}
 				</button>
 			{/each}

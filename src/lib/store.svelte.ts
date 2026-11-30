@@ -1,5 +1,5 @@
 import { browser } from '$app/environment';
-import { seedState } from '$lib/data/seed';
+import { planById, seedState } from '$lib/data/seed';
 import { generatePost, recomputeProfile, scoreLead, uid } from '$lib/engine';
 import { pullWorkspaceState, pushWorkspaceState, registerEcosystemInstance, stateFingerprint, syncConfigured } from '$lib/sync';
 import type {
@@ -146,12 +146,20 @@ export function resetWorkspace(): void {
 	notify('Demo workspace restored');
 }
 
-export function activatePlan(): void {
+export function activatePlan(planId: string = 'full'): void {
+	const chosen = planById(planId);
+	app.workspace.plan.plan = chosen.name;
+	app.workspace.plan.price = chosen.price;
+	app.workspace.plan.currency = chosen.currency;
+	app.workspace.plan.interval = chosen.interval;
 	app.workspace.plan.status = 'active';
-	app.workspace.plan.renewal = new Date(Date.now() + 14 * 86400_000).toISOString().slice(0, 10);
-	app.workspace.seats = app.workspace.plan.seats;
+	app.workspace.plan.seats = chosen.seats;
+	app.workspace.seats = chosen.seats;
+	app.workspace.plan.renewal = new Date(Date.now() + chosen.days * 86400_000).toISOString().slice(0, 10);
+	const posts = app.workspace.plan.usage.find((entry) => entry.label === 'LinkedIn posts today');
+	if (posts) posts.limit = chosen.postsPerDay;
 	persist();
-	notify('Full Access active — every module unlocked for 14 days');
+	notify(`${chosen.name} active — every module unlocked for 14 days`);
 }
 
 export function lockPlan(): void {
@@ -231,17 +239,43 @@ export function deletePost(id: string): void {
 	notify('Post removed', 'rose');
 }
 
-export type LinkedInPushResult = { ok: boolean; error?: string; needsConnect?: boolean };
+export type LinkedInPushResult = {
+	ok: boolean;
+	error?: string;
+	code?: string;
+	needsConnect?: boolean;
+	permalink?: string | null;
+	postUrn?: string | null;
+	quota?: { used: number; limit: number; remaining: number };
+};
 
-/** Push text straight into LinkedIn through the backend member token. */
-export async function pushToLinkedIn(text: string): Promise<LinkedInPushResult> {
+/** Publish to the selected LinkedIn Company Page through Composio. */
+export async function pushToLinkedIn(
+	text: string,
+	postId?: string,
+	media?: { url: string; altText?: string } | null
+): Promise<LinkedInPushResult> {
 	try {
 		const response = await fetch('/api/linkedin/publish', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ text })
+			credentials: 'same-origin',
+			body: JSON.stringify({
+				text,
+				postId,
+				mediaUrl: media?.url,
+				mediaAltText: media?.altText
+			})
 		});
-		return (await response.json()) as LinkedInPushResult;
+		const data = (await response.json()) as LinkedInPushResult;
+		if (!response.ok || data.ok === false) {
+			return {
+				...data,
+				ok: false,
+				needsConnect: ['sign_in_required', 'linkedin_not_connected', 'organization_required'].includes(data.code ?? '')
+			};
+		}
+		return data;
 	} catch (error) {
 		return { ok: false, error: String(error) };
 	}
@@ -271,38 +305,54 @@ export async function manualLinkedInPush(text: string): Promise<void> {
 /** Publish a post inside LinkedinPark and push it to LinkedIn in one step. */
 export async function publishAndPush(id: string, body: string): Promise<LinkedInPushResult> {
 	updatePost(id, { body });
-	const result = await pushToLinkedIn(body);
+	const result = await pushToLinkedIn(body, id);
 	if (result.ok) {
-		publishPost(id);
-		notify('Pushed to LinkedIn — live on your feed');
+		publishPost(id, result.permalink ?? null);
+		notify('Published to your LinkedIn Company Page');
 	} else if (result.needsConnect) {
-		notify(result.error ?? 'Connect LinkedIn to push directly', 'amber');
+		notify(result.error ?? 'Connect LinkedIn and select a Company Page first', 'amber');
 	} else {
-		notify(result.error ?? 'LinkedIn push failed', 'rose');
+		notify(result.error ?? 'LinkedIn publish failed', 'rose');
 	}
 	return result;
 }
 
-export function publishPost(id: string): void {
+export function publishPost(id: string, url?: string | null): void {
 	const post = app.posts.find((item) => item.id === id);
 	if (!post) return;
 	updatePost(id, {
 		status: 'Published',
 		publishedAt: new Date().toISOString(),
-		stats: {
-			impressions: 1800 + Math.round(post.score * 24),
-			reactions: 40 + Math.round(post.score / 2),
-			comments: 4 + Math.round(post.score / 12),
-			reposts: 2 + Math.round(post.score / 30),
-			leads: 1 + Math.round(post.score / 40)
-		}
+		url: url ?? post.url ?? null,
+		stats: { impressions: 0, reactions: 0, comments: 0, reposts: 0, leads: 0 }
 	});
-	notify('Published to LinkedIn (demo)');
+	notify(url ? 'Published — view it on LinkedIn' : 'Post marked as published');
 }
 
-export function schedulePost(id: string, iso: string): void {
+export async function schedulePost(id: string, iso: string): Promise<{ ok: boolean; error?: string }> {
+	const post = app.posts.find((item) => item.id === id);
+	if (!post) return { ok: false, error: 'Post not found' };
 	updatePost(id, { status: 'Scheduled', scheduledAt: iso });
-	notify(`Scheduled for ${new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`, 'blue');
+	const when = new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+	try {
+		const response = await fetch('/api/linkedin/schedule', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			credentials: 'same-origin',
+			body: JSON.stringify({ text: post.body, scheduledFor: iso, postId: id })
+		});
+		const data = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+		if (!response.ok || data.ok === false) {
+			const message = data.error ?? 'The LinkedIn queue rejected this schedule.';
+			notify(`${when} kept in your local calendar — ${message}`, 'amber');
+			return { ok: false, error: message };
+		}
+		notify(`Scheduled for ${when} — queued for your LinkedIn Company Page`, 'mint');
+		return { ok: true };
+	} catch {
+		notify(`${when} kept in your local calendar — the queue is unreachable.`, 'amber');
+		return { ok: false, error: 'network_error' };
+	}
 }
 
 export function planWeek(): number {

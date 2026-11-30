@@ -1,18 +1,20 @@
 import type { RequestHandler } from './$types';
-import { APP_SLUG } from '$lib/sync';
-import { convex } from '$lib/server/convex';
+import { json } from '$lib/server/http';
+import { actorOrResponse, requireSameOrigin } from '$lib/server/api';
+import { disconnect } from '$lib/server/linkedin';
+import { registerActor } from '$lib/server/linkedin';
 
-const json = (data: unknown, status = 200) =>
-	new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
-
-/** POST /api/linkedin/disconnect — remove the stored member token. */
-export const POST: RequestHandler = async () => {
-	const api = convex();
-	if (!api) return json({ ok: false, error: 'Backend unavailable' }, 503);
+/** POST /api/linkedin/disconnect — revoke the Composio connection and clear page state. */
+export const POST: RequestHandler = async ({ request, cookies, platform, url }) => {
+	const crossOrigin = requireSameOrigin(request, url);
+	if (crossOrigin) return crossOrigin;
+	const resolved = await actorOrResponse(cookies);
+	if ('response' in resolved) return resolved.response;
 	try {
-		await api.mutation('linkedin:removeAccount' as never, { workspaceSlug: APP_SLUG } as never);
+		await disconnect(platform, resolved.actor);
+		await registerActor(platform, resolved.actor);
 		return json({ ok: true });
-	} catch {
-		return json({ ok: false, error: 'Could not disconnect' }, 502);
+	} catch (error) {
+		return json({ ok: false, error: error instanceof Error ? error.message : String(error) }, 500);
 	}
 };

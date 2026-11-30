@@ -9,3 +9,7 @@ dist
 build
 *.log
 .wrangler-test
+.tmp-*
+.agents/
+.claude/
+skills-lock.json

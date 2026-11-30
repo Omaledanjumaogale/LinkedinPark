@@ -65,7 +65,7 @@
 							<Icon name="lock" size={15} /> Activate Full Access
 						</button>
 						<p class="mt-3 text-center text-[10.5px] leading-relaxed text-faint">
-							One ₦5,000 pass covers every module for 14 days. Cancel renewal anytime. Demo activation is instant and does not charge a card.
+							One ₦5,000 pass covers every module for 14 days. It does not auto-renew. Demo activation is instant and does not charge a card.
 						</p>
 					</div>
 				</div>

@@ -1,4 +1,5 @@
 import type { RequestHandler } from './$types';
+import { mirrorWorkspaceState } from '$lib/server/convex-sync';
 
 const json = (data: unknown, status = 200) =>
 	new Response(JSON.stringify(data), {
@@ -34,6 +35,7 @@ type StateEnvelope = {
 	state?: unknown;
 	updatedAt?: number;
 	updatedBy?: string;
+	mirror?: 'synced' | 'queued' | 'skipped';
 	error?: string;
 };
 
@@ -101,7 +103,10 @@ export const PUT: RequestHandler = async ({ platform, params, request }) => {
 	await b.put(key, raw, {
 		customMetadata: { updatedAt: String(updatedAt), updatedBy }
 	});
-	return json({ ok: true, updatedAt, updatedBy } satisfies StateEnvelope);
+	// Mirror to Convex when it is reachable; otherwise the snapshot is queued in
+	// R2 and retried by the cron dispatcher until the deployment is restored.
+	const mirror = await mirrorWorkspaceState(platform, slug, body.state, updatedBy);
+	return json({ ok: true, updatedAt, updatedBy, mirror } satisfies StateEnvelope);
 };
 
 export const POST: RequestHandler = PUT;

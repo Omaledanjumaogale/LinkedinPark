@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import Logo from '$lib/components/Logo.svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -26,13 +27,16 @@
 			<Logo size={30} />
 			<span class="chip chip-rose !py-0.5 text-[9px]">Super admin</span>
 		</a>
-		{#if data.authed}
-			<form action="?/signout" method="POST" use:enhance>
-				<button class="btn btn-ghost btn-sm"><Icon name="logout" size={13} /> Sign out</button>
-			</form>
-		{:else}
-			<a href="/" class="btn btn-ghost btn-sm">Back to site</a>
-		{/if}
+		<div class="flex items-center gap-2">
+			<ThemeToggle />
+			{#if data.authed}
+				<form action="?/signout" method="POST" use:enhance>
+					<button class="btn btn-ghost btn-sm"><Icon name="logout" size={13} /> Sign out</button>
+				</form>
+			{:else}
+				<a href="/" class="btn btn-ghost btn-sm">Back to site</a>
+			{/if}
+		</div>
 	</header>
 
 	<main class="mx-auto max-w-[1100px] px-5 pb-16">

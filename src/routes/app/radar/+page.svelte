@@ -9,12 +9,12 @@
 	import type { SourceType, Trend } from '$lib/types';
 
 	const accentHex: Record<string, string> = {
-		mint: '#6ee7d8',
-		blue: '#7aa2ff',
-		lime: '#b9f36b',
-		amber: '#f5c97b',
-		violet: '#c0a4ff',
-		rose: '#fb8fa3'
+		mint: 'var(--color-mint)',
+		blue: 'var(--color-blue)',
+		lime: 'var(--color-lime)',
+		amber: 'var(--color-amber)',
+		violet: 'var(--color-violet)',
+		rose: 'var(--color-rose)'
 	};
 
 	let filter = $state('All');
@@ -75,7 +75,7 @@
 		<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
 			<div class="flex flex-wrap gap-1">
 				{#each categories as category}
-					<button class={['rounded-md px-2.5 py-1.5 text-[10.5px] transition', filter === category ? 'bg-white/8 text-ink' : 'text-faint hover:text-muted']} onclick={() => (filter = category)}>{category}</button>
+					<button class={['rounded-md px-2.5 py-1.5 text-[10.5px] transition', filter === category ? 'bg-ink/8 text-ink' : 'text-faint hover:text-muted']} onclick={() => (filter = category)}>{category}</button>
 				{/each}
 			</div>
 			<span class="font-mono text-[9px] uppercase tracking-wider text-faint">Updated 8 min ago</span>
@@ -154,7 +154,7 @@
 				{#each app.sources as source}
 					<div class="group px-4 py-3">
 						<div class="flex items-start gap-2.5">
-							<span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-white/5 text-muted"><Icon name={source.type === 'Call' ? 'voice' : source.type === 'PDF' ? 'source' : source.type === 'Web' ? 'globe' : source.type === 'Dataset' ? 'chart' : 'edit'} size={11} /></span>
+							<span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-ink/5 text-muted"><Icon name={source.type === 'Call' ? 'voice' : source.type === 'PDF' ? 'source' : source.type === 'Web' ? 'globe' : source.type === 'Dataset' ? 'chart' : 'edit'} size={11} /></span>
 							<div class="min-w-0 flex-1">
 								<div class="flex items-center gap-1.5">
 									<span class="truncate text-[10.5px] font-medium text-ink">{source.title}</span>
@@ -200,7 +200,7 @@
 	<div class="grid gap-0 divide-y divide-line md:grid-cols-2 md:divide-x md:divide-y-0">
 		{#each app.ideas.slice(0, 4) as idea}
 			<div class="flex items-start gap-3 px-4 py-3">
-				<span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-white/5 text-mint"><Icon name="spark" size={11} /></span>
+				<span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-ink/5 text-mint"><Icon name="spark" size={11} /></span>
 				<div class="min-w-0 flex-1">
 					<div class="truncate text-[11px] font-medium text-ink">{idea.title}</div>
 					<div class="mt-0.5 text-[9.5px] text-muted">{idea.source} · {idea.format}</div>

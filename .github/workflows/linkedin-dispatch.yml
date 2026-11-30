@@ -1,0 +1,31 @@
+name: LinkedinPark dispatch
+
+# Cloudflare Pages has no Cron Triggers. This scheduler drains the durable
+# LinkedIn outbox and retries the Convex mirror every five minutes.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: linkedinpark-dispatch
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Drain queues
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::Add the CRON_SECRET repository secret before enabling this workflow."
+            exit 1
+          fi
+          curl --fail-with-body --retry 3 --retry-delay 10 --max-time 60 \
+            -X POST \
+            -H "x-cron-secret: $CRON_SECRET" \
+            -H "content-type: application/json" \
+            https://linkedinpark.ewinproject.org/api/cron/dispatch

@@ -28,6 +28,13 @@ export const GET: RequestHandler = async () => {
 				google: Boolean(serverEnv.googleClientId && serverEnv.googleClientSecret),
 				github: Boolean(serverEnv.githubClientId && serverEnv.githubClientSecret)
 			},
+			linkedin: {
+				provider: 'composio',
+				configured: Boolean(serverEnv.composioApiKey && serverEnv.composioAuthConfigId),
+				webhook: Boolean(serverEnv.composioWebhookSecret),
+				cron: Boolean(serverEnv.cronSecret),
+				apiVersion: serverEnv.linkedinApiVersion
+			},
 			adminConsole: Boolean(serverEnv.superAdminEmail && serverEnv.superAdminPassword),
 			ecosystem: {
 				name: 'EWIN Project Ecosystem',

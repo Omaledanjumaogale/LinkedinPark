@@ -22,10 +22,10 @@
 	let source = $state('');
 
 	const tierMeta: Record<number, { label: string; color: string; action: string }> = {
-		1: { label: 'Hot · follow up in 24h', color: '#6ee7d8', action: 'Send reply' },
-		2: { label: 'Warm · follow up this week', color: '#b9f36b', action: 'Add value' },
-		3: { label: 'Cool · nurture', color: '#f5c97b', action: 'Queue nurture' },
-		4: { label: 'No fit · archive', color: '#fb8fa3', action: 'Archive' }
+		1: { label: 'Hot · follow up in 24h', color: 'var(--color-mint)', action: 'Send reply' },
+		2: { label: 'Warm · follow up this week', color: 'var(--color-lime)', action: 'Add value' },
+		3: { label: 'Cool · nurture', color: 'var(--color-amber)', action: 'Queue nurture' },
+		4: { label: 'No fit · archive', color: 'var(--color-rose)', action: 'Archive' }
 	};
 
 	const filtered = $derived(tierFilter === 'All' ? app.leads : app.leads.filter((lead) => lead.tier === Number(tierFilter)));
@@ -83,8 +83,8 @@
 
 <div class="mt-3 mb-3 flex flex-wrap items-center justify-between gap-3">
 	<div class="flex rounded-lg border border-line bg-panel-2/60 p-0.5">
-		<button class={['rounded-md px-3 py-1.5 text-[11px] transition', view === 'pipeline' ? 'bg-white/8 text-ink' : 'text-faint hover:text-muted']} onclick={() => (view = 'pipeline')}>Pipeline</button>
-		<button class={['rounded-md px-3 py-1.5 text-[11px] transition', view === 'list' ? 'bg-white/8 text-ink' : 'text-faint hover:text-muted']} onclick={() => (view = 'list')}>Scored list</button>
+		<button class={['rounded-md px-3 py-1.5 text-[11px] transition', view === 'pipeline' ? 'bg-ink/8 text-ink' : 'text-faint hover:text-muted']} onclick={() => (view = 'pipeline')}>Pipeline</button>
+		<button class={['rounded-md px-3 py-1.5 text-[11px] transition', view === 'list' ? 'bg-ink/8 text-ink' : 'text-faint hover:text-muted']} onclick={() => (view = 'list')}>Scored list</button>
 	</div>
 	<div class="flex flex-wrap gap-1">
 		{#each ['All', '1', '2', '3', '4'] as tier}
@@ -137,7 +137,7 @@
 		</div>
 		<div class="divide-y divide-line">
 			{#each filtered as lead}
-				<button class="grid w-full grid-cols-1 gap-1.5 px-4 py-3 text-left transition hover:bg-white/3 md:grid-cols-[minmax(0,1fr)_130px_120px_60px_90px_100px] md:items-center md:gap-3" onclick={() => (selected = lead)}>
+				<button class="grid w-full grid-cols-1 gap-1.5 px-4 py-3 text-left transition hover:bg-ink/3 md:grid-cols-[minmax(0,1fr)_130px_120px_60px_90px_100px] md:items-center md:gap-3" onclick={() => (selected = lead)}>
 					<div class="flex min-w-0 items-center gap-2.5">
 						<Avatar name={lead.name} hue={lead.hue} size={30} />
 						<div class="min-w-0">

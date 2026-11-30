@@ -1,49 +1,82 @@
 import { redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { APP_SLUG } from '$lib/sync';
-import { convex } from '$lib/server/convex';
-import { exchangeCode, fetchMemberProfile, linkedinConfigured } from '$lib/server/linkedin';
+import { resolveActor } from '$lib/server/auth';
+import { listLinkedInAccounts } from '$lib/server/composio';
+import { discoverCompanyPages, httpErrorFrom, readState, registerActor, writeState } from '$lib/server/linkedin';
+import { deleteKey, getJson, putJson } from '$lib/server/r2';
+
+type Pending = { nonce: string; userId: string; actorKey: string; createdAt: number; expiresAt: number };
+
+function settingsUrl(message: string, tone: 'error' | 'ok' = 'error'): string {
+	return `/app/settings?linkedin=${encodeURIComponent(message)}&tone=${tone}`;
+}
 
 /**
- * GET /api/linkedin/callback — exchange the member code, store the token
- * against this workspace and return to the studio with a result flag.
+ * GET /api/linkedin/callback
+ * Composio redirects here after the hosted LinkedIn OAuth flow. The signed-in
+ * actor must match the pending nonce that started the flow.
  */
-export const GET: RequestHandler = async ({ url, cookies }) => {
-	const code = url.searchParams.get('code');
-	const state = url.searchParams.get('state');
-	const expected = cookies.get('lp_linkedin_state');
-	const returnTo = cookies.get('lp_linkedin_return') || '/app/studio';
-	cookies.set('lp_linkedin_state', '', { path: '/', maxAge: 0 });
-	cookies.set('lp_linkedin_return', '', { path: '/', maxAge: 0 });
+export const GET: RequestHandler = async ({ url, cookies, platform }) => {
+	const nonce = url.searchParams.get('nonce') ?? url.searchParams.get('state') ?? '';
+	if (!nonce) throw redirect(302, settingsUrl('LinkedIn sign-in was cancelled (missing state).'));
 
-	const fail = (message: string) =>
-		redirect(302, `${returnTo}${returnTo.includes('?') ? '&' : '?'}linkedin=${encodeURIComponent(message)}`);
-
-	if (!linkedinConfigured()) return fail('LinkedIn publishing is not configured');
-	if (!code || !state || !expected || state !== expected) return fail('LinkedIn sign-in was cancelled');
-
-	const token = await exchangeCode(code);
-	if ('error' in token) return fail(token.error);
-
-	const profile = await fetchMemberProfile(token.access_token);
-	if ('error' in profile) return fail(profile.error);
-
-	const api = convex();
-	if (!api) return fail('Backend unavailable — try again shortly');
-
-	try {
-		await api.mutation('linkedin:upsertAccount' as never, {
-			workspaceSlug: APP_SLUG,
-			memberUrn: `urn:li:person:${profile.id}`,
-			name: profile.name,
-			email: profile.email ?? undefined,
-			accessToken: token.access_token,
-			scope: token.scope ?? undefined,
-			expiresAt: Date.now() + (token.expires_in ?? 5184000) * 1000
-		} as never);
-	} catch {
-		return fail('Could not store the LinkedIn connection — try again');
+	const pending = await getJson<Pending>(platform, `linkedinpark/v1/linkedin/pending/${nonce}.json`);
+	await deleteKey(platform, `linkedinpark/v1/linkedin/pending/${nonce}.json`);
+	if (!pending || pending.expiresAt < Date.now()) {
+		throw redirect(302, settingsUrl('This LinkedIn sign-in link has expired. Start the connection again.'));
 	}
 
-	redirect(302, `${returnTo}${returnTo.includes('?') ? '&' : '?'}linkedin=connected`);
+	const resolved = await resolveActor(cookies);
+	if ('error' in resolved) throw redirect(302, settingsUrl(resolved.error));
+	const { actor } = resolved;
+	if (actor.userId !== pending.userId) {
+		throw redirect(302, settingsUrl('LinkedIn sign-in belongs to a different session. Start again from Settings.'));
+	}
+
+	let accounts: Awaited<ReturnType<typeof listLinkedInAccounts>> = [];
+	try {
+		accounts = await listLinkedInAccounts(actor.userId);
+	} catch (error) {
+		throw redirect(302, settingsUrl(httpErrorFrom(error).message));
+	}
+
+	const fresh =
+		accounts
+			.filter((account) => account.status === 'ACTIVE')
+			.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))[0] ?? null;
+	if (!fresh) {
+		throw redirect(
+			302,
+			settingsUrl('LinkedIn did not finish the connection. Approve access in the Composio window and try again.')
+		);
+	}
+
+	const state = await readState(platform, actor);
+	await writeState(platform, actor, { ...state, activeConnectionId: fresh.id, activeOrganizationId: null, organizations: [] });
+	await registerActor(platform, actor);
+
+	let pageCount = 0;
+	try {
+		const discovered = await discoverCompanyPages(platform, actor);
+		pageCount = discovered.organizations.length;
+	} catch (error) {
+		throw redirect(
+			302,
+			settingsUrl(`LinkedIn connected, but Company Pages could not be loaded: ${httpErrorFrom(error).message}`)
+		);
+	}
+
+	if (!pageCount) {
+		throw redirect(
+			302,
+			settingsUrl(
+				'LinkedIn connected, but no Company Pages were found. Confirm you are an admin and that r_organization_admin is approved for the Composio LinkedIn app.'
+			)
+		);
+	}
+
+	throw redirect(
+		302,
+		`/app/settings?linkedin=${encodeURIComponent(`LinkedIn connected — ${pageCount} Company Page(s) available.`)}&tone=ok`
+	);
 };

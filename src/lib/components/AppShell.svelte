@@ -9,6 +9,7 @@
 	import Toast from './Toast.svelte';
 	import CommandPalette from './CommandPalette.svelte';
 	import PlanGate from './PlanGate.svelte';
+	import ThemeToggle from './ThemeToggle.svelte';
 
 	type Props = { children: Snippet };
 	let { children }: Props = $props();
@@ -70,7 +71,7 @@
 	{/if}
 
 	<aside
-		class="fixed inset-y-0 left-0 z-50 flex w-[250px] flex-col border-r border-line bg-[#090d13]/95 backdrop-blur-xl transition-transform duration-300 lg:translate-x-0"
+		class="fixed inset-y-0 left-0 z-50 flex w-[250px] flex-col border-r border-line bg-canvas-2/95 backdrop-blur-xl transition-transform duration-300 lg:translate-x-0"
 		class:-translate-x-full={!ui.sidebarOpen}
 	>
 		<div class="flex h-[62px] shrink-0 items-center justify-between px-4">
@@ -96,13 +97,13 @@
 			</button>
 			{#if workspaceOpen}
 				<div class="mt-1 overflow-hidden rounded-lg border border-line bg-panel shadow-xl">
-					<a href="/app/settings" class="flex items-center gap-2 px-3 py-2 text-[11.5px] text-muted hover:bg-white/5 hover:text-ink" onclick={() => (workspaceOpen = false)}>
+					<a href="/app/settings" class="flex items-center gap-2 px-3 py-2 text-[11.5px] text-muted hover:bg-ink/5 hover:text-ink" onclick={() => (workspaceOpen = false)}>
 						<Icon name="settings" size={13} /> Workspace settings
 					</a>
-					<a href="/app/billing" class="flex items-center gap-2 px-3 py-2 text-[11.5px] text-muted hover:bg-white/5 hover:text-ink" onclick={() => (workspaceOpen = false)}>
+					<a href="/app/billing" class="flex items-center gap-2 px-3 py-2 text-[11.5px] text-muted hover:bg-ink/5 hover:text-ink" onclick={() => (workspaceOpen = false)}>
 						<Icon name="billing" size={13} /> Plan & billing
 					</a>
-					<button class="flex w-full items-center gap-2 px-3 py-2 text-[11.5px] text-muted hover:bg-white/5 hover:text-ink" onclick={() => { workspaceOpen = false; ui.commandOpen = true; }}>
+					<button class="flex w-full items-center gap-2 px-3 py-2 text-[11.5px] text-muted hover:bg-ink/5 hover:text-ink" onclick={() => { workspaceOpen = false; ui.commandOpen = true; }}>
 						<Icon name="command" size={13} /> Command menu
 					</button>
 				</div>
@@ -119,7 +120,7 @@
 								<Icon name={item.icon} size={15} class={active(item.href) ? 'text-mint' : ''} />
 								<span class="flex-1">{item.label}</span>
 								{#if 'badge' in item && item.badge}
-									<span class="rounded-md border border-line bg-white/4 px-1.5 py-0.5 font-mono text-[9px] text-faint">{item.badge}</span>
+									<span class="rounded-md border border-line bg-ink/4 px-1.5 py-0.5 font-mono text-[9px] text-faint">{item.badge}</span>
 								{/if}
 							</a>
 						{/each}
@@ -132,21 +133,21 @@
 			<div class="rounded-xl border border-line bg-gradient-to-b from-panel-2 to-panel p-3">
 				<div class="flex items-center justify-between">
 					<span class="font-mono text-[9px] uppercase tracking-[0.14em] text-mint">{app.workspace.plan.plan}</span>
-					<span class="text-[10px] text-faint">₦5,000 · 14d</span>
+					<span class="text-[10px] text-faint">₦{plan.price.toLocaleString()} · 14d</span>
 				</div>
 				<div class="mt-2 flex items-baseline gap-1">
 					<span class="stat-number text-[17px]">{plan.usage[0].used.toLocaleString()}</span>
 					<span class="text-[10px] text-faint">/ {plan.usage[0].limit.toLocaleString()} AI runs</span>
 				</div>
-				<div class="mt-2 h-1 overflow-hidden rounded-full bg-white/8">
+				<div class="mt-2 h-1 overflow-hidden rounded-full bg-ink/8">
 					<div class="h-full rounded-full bg-gradient-to-r from-mint to-blue" style={`width:${(plan.usage[0].used / plan.usage[0].limit) * 100}%`}></div>
 				</div>
 				<a href="/app/billing" class="mt-2.5 flex items-center justify-between text-[10.5px] text-muted hover:text-ink">
-					<span>Renews {new Date(plan.renewal).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+					<span>Expires {new Date(plan.renewal).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
 					<Icon name="arrowRight" size={12} />
 				</a>
 			</div>
-			<a href="/app/settings" class="mt-2 flex items-center gap-2 rounded-lg p-1.5 hover:bg-white/4">
+			<a href="/app/settings" class="mt-2 flex items-center gap-2 rounded-lg p-1.5 hover:bg-ink/4">
 				<Avatar name={app.user.name} hue={app.user.hue} size={30} />
 				<span class="min-w-0 flex-1">
 					<span class="block truncate text-[11.5px] font-medium text-ink">{app.user.name}</span>
@@ -183,6 +184,7 @@
 				<a href="/app/studio" class="btn btn-primary btn-sm">
 					<Icon name="plus" size={14} /> <span class="hidden sm:inline">New post</span>
 				</a>
+				<ThemeToggle class="ml-0.5" />
 				<div class="relative">
 					<button class="btn btn-ghost btn-sm relative !px-2" onclick={() => (notifOpen = !notifOpen)} aria-label="Notifications">
 						<Icon name="bell" size={17} />
@@ -197,7 +199,7 @@
 							<div class="max-h-80 overflow-y-auto">
 								{#each app.activity.slice(0, 5) as item}
 									<div class="flex gap-2.5 border-b border-line px-4 py-3 last:border-0">
-										<span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-white/5 text-mint"><Icon name={item.icon} size={12} /></span>
+										<span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-ink/5 text-mint"><Icon name={item.icon} size={12} /></span>
 										<div class="min-w-0">
 											<div class="text-[11.5px] font-medium text-ink">{item.title}</div>
 											<div class="mt-0.5 line-clamp-2 text-[10.5px] leading-relaxed text-muted">{item.detail}</div>
@@ -206,7 +208,7 @@
 									</div>
 								{/each}
 							</div>
-							<a href="/app/analytics" class="block border-t border-line px-4 py-2.5 text-center text-[11px] text-mint hover:bg-white/4">View all activity</a>
+							<a href="/app/analytics" class="block border-t border-line px-4 py-2.5 text-center text-[11px] text-mint hover:bg-ink/4">View all activity</a>
 						</div>
 					{/if}
 				</div>

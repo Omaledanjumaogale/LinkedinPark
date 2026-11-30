@@ -9,6 +9,7 @@
     "build": "vite build && node scripts/verify-static.mjs",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "test": "node --test tests/*.test.mjs",
     "convex:dev": "convex dev",
     "convex:deploy": "convex deploy",
     "deploy": "npm run build && wrangler pages deploy .svelte-kit/cloudflare"
@@ -25,6 +26,7 @@
     "vite": "^7.3.8"
   },
   "dependencies": {
+    "@composio/core": "^0.32.0",
     "convex": "^1.51.0"
   }
 }

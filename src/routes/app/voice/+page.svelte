@@ -102,7 +102,7 @@
 								<span class="font-medium text-ink">{pillar.name}</span>
 								<span class="stat-number text-[11px] text-mint">{pillar.share}%</span>
 							</div>
-							<div class="mt-1 h-1.5 overflow-hidden rounded-full bg-white/8">
+							<div class="mt-1 h-1.5 overflow-hidden rounded-full bg-ink/8">
 								<div class="h-full rounded-full bg-gradient-to-r from-mint to-blue" style={`width:${pillar.share}%`}></div>
 							</div>
 							<p class="mt-1 text-[9px] leading-relaxed text-faint">{pillar.description}</p>
@@ -204,7 +204,7 @@
 							<span class="text-muted">{label}</span>
 							<span class="stat-number text-[11px] text-{tone}">{value}%</span>
 						</div>
-						<div class="mt-1 h-1 overflow-hidden rounded-full bg-white/8"><div class="h-full bg-{tone}" style={`width:${value}%`}></div></div>
+						<div class="mt-1 h-1 overflow-hidden rounded-full bg-ink/8"><div class="h-full bg-{tone}" style={`width:${value}%`}></div></div>
 					</div>
 				{/each}
 			</div>

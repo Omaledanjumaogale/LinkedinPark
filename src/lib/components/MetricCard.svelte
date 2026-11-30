@@ -13,12 +13,12 @@
 	};
 	let { label, value, delta, positive = true, note, icon = 'activity', accent = 'mint', values = [] }: Props = $props();
 	const colors = {
-		mint: { color: '#6ee7d8', bg: 'rgba(110,231,216,.1)' },
-		blue: { color: '#7aa2ff', bg: 'rgba(122,162,255,.1)' },
-		lime: { color: '#b9f36b', bg: 'rgba(185,243,107,.1)' },
-		amber: { color: '#f5c97b', bg: 'rgba(245,201,123,.1)' },
-		violet: { color: '#c0a4ff', bg: 'rgba(192,164,255,.1)' },
-		rose: { color: '#fb8fa3', bg: 'rgba(251,143,163,.1)' }
+		mint: { color: 'var(--color-mint)', bg: 'color-mix(in srgb, var(--color-mint) 12%, transparent)' },
+		blue: { color: 'var(--color-blue)', bg: 'color-mix(in srgb, var(--color-blue) 12%, transparent)' },
+		lime: { color: 'var(--color-lime)', bg: 'color-mix(in srgb, var(--color-lime) 12%, transparent)' },
+		amber: { color: 'var(--color-amber)', bg: 'color-mix(in srgb, var(--color-amber) 12%, transparent)' },
+		violet: { color: 'var(--color-violet)', bg: 'color-mix(in srgb, var(--color-violet) 12%, transparent)' },
+		rose: { color: 'var(--color-rose)', bg: 'color-mix(in srgb, var(--color-rose) 12%, transparent)' }
 	};
 	const tone = $derived(colors[accent]);
 </script>

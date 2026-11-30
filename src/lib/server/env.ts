@@ -1,4 +1,5 @@
 import { env } from '$env/dynamic/private';
+import { env as publicEnv } from '$env/dynamic/public';
 
 /**
  * Server-only environment access. Nothing in this module may be imported by
@@ -7,18 +8,18 @@ import { env } from '$env/dynamic/private';
 
 export const serverEnv = {
 	get siteUrl(): string {
-		return env.PUBLIC_SITE_URL || 'http://localhost:4174';
+		return publicEnv.PUBLIC_SITE_URL || 'http://localhost:4174';
 	},
 	get convexUrl(): string {
 		return (
-			env.PUBLIC_CONVEX_URL ||
-			(env.CONVEX_HTTP_ACTIONS_URL || env.PUBLIC_CONVEX_SITE_URL || '').replace('.convex.site', '.convex.cloud')
+			publicEnv.PUBLIC_CONVEX_URL ||
+			(env.CONVEX_HTTP_ACTIONS_URL || publicEnv.PUBLIC_CONVEX_SITE_URL || '').replace('.convex.site', '.convex.cloud')
 		);
 	},
 	get convexActionsUrl(): string {
 		return (
 			env.CONVEX_HTTP_ACTIONS_URL ||
-			(env.PUBLIC_CONVEX_URL || env.PUBLIC_CONVEX_SITE_URL || '').replace('.convex.cloud', '.convex.site')
+			(publicEnv.PUBLIC_CONVEX_URL || publicEnv.PUBLIC_CONVEX_SITE_URL || '').replace('.convex.cloud', '.convex.site')
 		);
 	},
 	get deployKey(): string {
@@ -64,13 +65,35 @@ export const serverEnv = {
 		return env.LINKEDIN_REDIRECT_URI || '';
 	},
 	get ewinHubUrl(): string {
-		return env.PUBLIC_EWIN_HUB_URL || 'https://ewinproject.org';
+		return publicEnv.PUBLIC_EWIN_HUB_URL || 'https://ewinproject.org';
 	},
 	get ecosystemUrl(): string {
-		return env.PUBLIC_EWIN_ECOSYSTEM_URL || 'https://linkedinpark.ewinproject.org';
+		return publicEnv.PUBLIC_EWIN_ECOSYSTEM_URL || 'https://linkedinpark.ewinproject.org';
+	},
+	get composioApiKey(): string {
+		return env.COMPOSIO_API_KEY || '';
+	},
+	get composioAuthConfigId(): string {
+		return env.COMPOSIO_LINKEDIN_AUTH_CONFIG_ID || '';
+	},
+	get composioWebhookSecret(): string {
+		return env.COMPOSIO_WEBHOOK_SECRET || '';
+	},
+	get cronSecret(): string {
+		return env.CRON_SECRET || '';
+	},
+	get appBaseUrl(): string {
+		return (env.APP_BASE_URL || publicEnv.PUBLIC_SITE_URL || 'http://localhost:4174').replace(/\/$/, '');
+	},
+	get linkedinApiVersion(): string {
+		return env.LINKEDIN_API_VERSION || '202506';
 	},
 	get demoMode(): boolean {
-		return (env.PUBLIC_DEMO_MODE ?? 'true') === 'true';
+		// Demo identities are powerful (they can own a Composio connection), so a
+		// deployment must opt in explicitly rather than inherit demo mode by default.
+		// PUBLIC_* variables live in the public env module; SvelteKit deliberately
+		// excludes them from $env/dynamic/private.
+		return publicEnv.PUBLIC_DEMO_MODE === 'true';
 	}
 };
 

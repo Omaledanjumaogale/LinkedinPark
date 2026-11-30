@@ -1,5 +1,6 @@
 import { v } from 'convex/values';
 import { action, httpAction, internalMutation, internalQuery, mutation, query } from './_generated/server';
+import type { Doc } from './_generated/dataModel';
 import { internal } from './_generated/api';
 
 /**
@@ -69,7 +70,7 @@ export const userBySession = internalQuery({
 /** Public session lookup used by the SvelteKit session endpoint. */
 export const sessionUser = query({
 	args: { tokenHash: v.string() },
-	handler: async (ctx, args) => ctx.runQuery(internal.oauth.userBySession, args)
+	handler: async (ctx, args): Promise<Doc<'users'> | null> => ctx.runQuery(internal.oauth.userBySession, args)
 });
 
 /** Public sign-out used by the SvelteKit logout endpoint. */

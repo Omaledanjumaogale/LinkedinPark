@@ -99,22 +99,22 @@
 			<svg viewBox={`0 0 ${w} ${h}`} class="mt-2 w-full" preserveAspectRatio="none" role="img" aria-label="Impressions trend">
 				<defs>
 					<linearGradient id="reachFill" x1="0" y1="0" x2="0" y2="1">
-						<stop offset="0" stop-color="#6ee7d8" stop-opacity="0.24" />
-						<stop offset="1" stop-color="#6ee7d8" stop-opacity="0" />
+						<stop offset="0" stop-color="var(--color-mint)" stop-opacity="0.24" />
+						<stop offset="1" stop-color="var(--color-mint)" stop-opacity="0" />
 					</linearGradient>
 				</defs>
 				{#each [0.25, 0.5, 0.75] as ratio}
-					<line x1="0" x2={w} y1={h * ratio} y2={h * ratio} stroke="rgba(255,255,255,0.05)" stroke-dasharray="3 5" />
+					<line x1="0" x2={w} y1={h * ratio} y2={h * ratio} stroke="var(--color-line)" stroke-dasharray="3 5" />
 				{/each}
 				<path d={area} fill="url(#reachFill)" />
-				<path d={line} fill="none" stroke="#6ee7d8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+				<path d={line} fill="none" stroke="var(--color-mint)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
 				{#each points as point, index}
 					{#if index === points.length - 1 || index === 9}
-						<circle cx={point.x} cy={point.y} r="3.2" fill="#080c12" stroke="#6ee7d8" stroke-width="2" />
+						<circle cx={point.x} cy={point.y} r="3.2" fill="var(--color-canvas-2)" stroke="var(--color-mint)" stroke-width="2" />
 					{/if}
 				{/each}
 				{#each points.filter((_, i) => i % 2 === 0) as point}
-					<text x={point.x} y={h - 6} text-anchor="middle" fill="#667386" font-size="8.5" font-family="Inter">{point.label}</text>
+					<text x={point.x} y={h - 6} text-anchor="middle" fill="var(--color-faint)" font-size="8.5" font-family="Inter">{point.label}</text>
 				{/each}
 			</svg>
 		</div>
@@ -156,7 +156,7 @@
 				<span class="text-[11px] text-muted">Weekly publishing goal</span>
 				<span class="font-mono text-[9.5px] text-ink">{weekly} / 3</span>
 			</div>
-			<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/8">
+			<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/8">
 				<div class="h-full rounded-full bg-gradient-to-r from-mint to-lime" style={`width:${Math.min(100, (weekly / 3) * 100)}%`}></div>
 			</div>
 		</div>
@@ -174,7 +174,7 @@
 		</div>
 		<div class="divide-y divide-line">
 			{#each queue as post}
-				<a href="/app/library" class="flex items-center gap-3 px-4 py-3 transition hover:bg-white/3">
+				<a href="/app/library" class="flex items-center gap-3 px-4 py-3 transition hover:bg-ink/3">
 					<Avatar name={app.user.name} hue={app.user.hue} size={30} />
 					<div class="min-w-0 flex-1">
 						<div class="truncate text-[11.5px] font-medium text-ink">{post.title}</div>
@@ -202,7 +202,7 @@
 		</div>
 		<div class="divide-y divide-line">
 			{#each hotLeads as lead}
-				<a href="/app/leads" class="flex items-center gap-3 px-4 py-3 transition hover:bg-white/3">
+				<a href="/app/leads" class="flex items-center gap-3 px-4 py-3 transition hover:bg-ink/3">
 					<Avatar name={lead.name} hue={lead.hue} size={32} />
 					<div class="min-w-0 flex-1">
 						<div class="flex items-center gap-1.5">
@@ -276,7 +276,7 @@
 							<span class="text-[9px] text-faint">{row.label}</span>
 							<span class="stat-number text-[11px] text-ink">{row.value}</span>
 						</div>
-						<div class="mt-1 h-0.5 overflow-hidden rounded-full bg-white/8"><div class="h-full bg-mint" style={`width:${row.value}%`}></div></div>
+						<div class="mt-1 h-0.5 overflow-hidden rounded-full bg-ink/8"><div class="h-full bg-mint" style={`width:${row.value}%`}></div></div>
 					</div>
 				{/each}
 			</div>

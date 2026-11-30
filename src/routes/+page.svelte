@@ -1,6 +1,8 @@
 <script lang="ts">
 	import Logo from '$lib/components/Logo.svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
+	import { PLANS } from '$lib/data/seed';
 
 	const modules = [
 		{ icon: 'studio', title: 'Content Studio', copy: 'Six proven formats, live scoring and a reviewer-rewrite loop that refuses to ship a weak post.', accent: 'mint' },
@@ -28,7 +30,7 @@
 	];
 
 	const faqs = [
-		{ q: 'Why ₦5,000 for 14 days?', a: 'LinkedinPark is one enterprise workspace, not a ₦2,900 content scheduler. The Full Access pass covers every module for the full 14 days — agent runs, research credits, LinkedIn publishing, lead intelligence, profile optimisation, automations and priority support — and it replaces four to six separate tools and the manual work between them.' },
+		{ q: 'What do the two plans cost?', a: 'Full Access is ₦5,000 for 14 days with three seats. Standard is ₦10,000 for 14 days with ten seats, priority routing and guided Company Page onboarding. Both plans include every module and both are limited to 3 LinkedIn posts per day. The pass is a workspace, not a ₦2,900 content scheduler: it covers every module for the full 14 days — agent runs, research credits, LinkedIn publishing, lead intelligence, profile optimisation, automations and priority support — and it replaces four to six separate tools and the manual work between them.' },
 		{ q: 'Do I need API keys to try it?', a: 'No. The demo workspace ships with a complete seeded company, twelve agents and a deterministic generation engine. Agent runs, scoring, research and lead qualification all work without a provider key. Connecting your own models is optional.' },
 		{ q: 'Does it post to LinkedIn for me?', a: 'The workspace prepares, scores and schedules content. Publishing is a deliberate human gate: you approve the copy, then publish via the connected LinkedIn integration or copy the final post. Automations can draft and route, never publish without approval by default.' },
 		{ q: 'How is this different from a content calendar?', a: 'A calendar manages output. LinkedinPark manages the system that produces output: evidence, voice, research, scoring, profile conversion, lead qualification and the learning loop after publishing.' },
@@ -56,6 +58,7 @@
 			<a href="#faq" class="btn btn-ghost btn-sm">FAQ</a>
 		</nav>
 		<div class="flex items-center gap-2">
+			<ThemeToggle />
 			<a href="/login?demo=1" class="btn btn-ghost btn-sm hidden sm:inline-flex">Sign in</a>
 			<a href="/checkout" class="btn btn-primary btn-sm">Get access <Icon name="arrowRight" size={13} /></a>
 		</div>
@@ -85,27 +88,27 @@
 			<div class="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 font-mono text-[9.5px] uppercase tracking-[0.12em] text-faint">
 				<span class="flex items-center gap-1.5"><Icon name="check" size={11} class="text-mint" /> No credit card in demo</span>
 				<span class="flex items-center gap-1.5"><Icon name="check" size={11} class="text-mint" /> 12 agents included</span>
-				<span class="flex items-center gap-1.5"><Icon name="check" size={11} class="text-mint" /> One ₦5,000 pass</span>
+				<span class="flex items-center gap-1.5"><Icon name="check" size={11} class="text-mint" /> Passes from ₦5,000</span>
 			</div>
 		</div>
 
 		<div class="relative mx-auto mt-12 max-w-[1060px]">
 			<div class="pointer-events-none absolute -inset-x-10 -top-10 h-40 bg-mint/8 blur-3xl"></div>
 			<div class="card-raised relative overflow-hidden p-1.5 shadow-[0_50px_120px_-60px_rgba(110,231,216,.45)]">
-				<div class="rounded-[14px] border border-white/8 bg-[#080c12]">
+				<div class="rounded-[14px] border border-ink/8 bg-canvas-2">
 					<div class="flex items-center gap-2 border-b border-line px-4 py-2.5">
 						<div class="flex gap-1.5">
 							<span class="h-2 w-2 rounded-full bg-rose/60"></span>
 							<span class="h-2 w-2 rounded-full bg-amber/60"></span>
 							<span class="h-2 w-2 rounded-full bg-mint/60"></span>
 						</div>
-						<div class="mx-auto flex items-center gap-1.5 rounded-md border border-line bg-black/30 px-3 py-1 font-mono text-[9px] text-faint">
+						<div class="mx-auto flex items-center gap-1.5 rounded-md border border-line bg-panel-2 px-3 py-1 font-mono text-[9px] text-faint">
 							<Icon name="lock" size={9} /> app.linkedinpark.io/command-center
 						</div>
 						<div class="w-10"></div>
 					</div>
 					<div class="grid grid-cols-1 md:grid-cols-[176px_1fr]">
-						<aside class="hidden border-r border-line bg-[#0a0f16] p-3 md:block">
+						<aside class="hidden border-r border-line bg-panel p-3 md:block">
 							<div class="mb-5 flex items-center gap-2 px-1">
 								<span class="grid h-5 w-5 place-items-center rounded-md bg-gradient-to-br from-mint/30 to-blue/20 font-display text-[9px] font-bold text-mint">F</span>
 								<span class="text-[10px] font-medium">Fieldnote Studio</span>
@@ -154,7 +157,7 @@
 										{/each}
 									</div>
 								</div>
-								<div class="rounded-lg border border-line bg-[#0b1017] p-2.5">
+								<div class="rounded-lg border border-line bg-panel-2 p-2.5">
 									<div class="flex items-center gap-1.5">
 										<span class="grid h-5 w-5 place-items-center rounded-full bg-mint/15 font-display text-[7px] font-bold text-mint">MO</span>
 										<div>
@@ -162,7 +165,7 @@
 											<div class="text-[6.5px] text-faint">Founder & CEO at Fieldnote</div>
 										</div>
 									</div>
-									<div class="mt-2 text-[7.5px] leading-[1.55] text-[#d8e0ea]">
+									<div class="mt-2 text-[7.5px] leading-[1.55] text-ink">
 										Most customer interviews produce opinions. The best ones produce decisions.
 										<br /><br />
 										We changed three questions and doubled the number of insights that made it into the roadmap…
@@ -318,33 +321,39 @@
 	<section id="pricing" class="relative mx-auto max-w-[1240px] px-5 py-16 md:px-8 md:py-24">
 		<div class="pointer-events-none absolute left-1/2 top-1/2 h-[400px] w-[700px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-mint/5 blur-3xl"></div>
 		<div class="relative mx-auto max-w-3xl text-center">
-			<div class="font-mono text-[10px] uppercase tracking-[0.18em] text-mint">Simple enterprise pricing</div>
-			<h2 class="mt-3 text-[32px] font-semibold leading-[1.02] tracking-[-0.04em] md:text-[44px]">One plan. Every module. No seat maths.</h2>
-			<p class="mx-auto mt-4 max-w-lg text-[13px] leading-relaxed text-muted">Ten seats, unlimited agent runs and the full growth system for the price of a fraction of a single marketing hire.</p>
+			<div class="font-mono text-[10px] uppercase tracking-[0.18em] text-mint">14-day passes · 3 posts a day</div>
+			<h2 class="mt-3 text-[32px] font-semibold leading-[1.02] tracking-[-0.04em] md:text-[44px]">Two passes. Every module. Three posts a day.</h2>
+			<p class="mx-auto mt-4 max-w-xl text-[13px] leading-relaxed text-muted">Both passes run for 14 days and both include the full growth system. The only difference is team size and routing — LinkedIn publishing is capped at 3 posts per day on either plan.</p>
 		</div>
-		<div class="relative mx-auto mt-10 grid max-w-4xl overflow-hidden rounded-2xl border border-line bg-panel md:grid-cols-[1.15fr_.85fr]">
-			<div class="border-b border-line p-6 md:border-b-0 md:border-r md:p-8">
-				<div class="flex items-center justify-between">
-					<span class="chip chip-mint">Full Access</span>
-					<span class="font-mono text-[9px] uppercase tracking-wider text-faint">Billed every 14 days</span>
+		<div class="relative mx-auto mt-10 grid max-w-4xl gap-4 md:grid-cols-2">
+			{#each PLANS as plan}
+				<div class={['relative overflow-hidden rounded-2xl border bg-panel p-6 md:p-8', plan.id === 'standard' ? 'border-mint/40 ring-1 ring-mint/20' : 'border-line']}>
+					{#if plan.id === 'standard'}
+						<div class="pointer-events-none absolute inset-0 mesh opacity-50"></div>
+						<span class="absolute right-5 top-5 rounded-full bg-mint px-2 py-0.5 font-mono text-[8.5px] uppercase tracking-wider text-accent-ink">Flagship</span>
+					{/if}
+					<div class="relative">
+						<div class="flex items-center gap-2">
+							<span class={['chip', plan.id === 'standard' ? 'chip-mint' : '']}>{plan.name}</span>
+							<span class="font-mono text-[9px] uppercase tracking-wider text-faint">14 days</span>
+						</div>
+						<div class="mt-5 flex items-baseline gap-2">
+							<span class="stat-number text-[44px] leading-none">₦{plan.price.toLocaleString()}</span>
+							<span class="text-[12px] text-muted">/ 14 days</span>
+						</div>
+						<div class="mt-1 text-[11px] text-faint">≈ ₦{Math.round(plan.price / plan.days).toLocaleString()} / day · {plan.seats} seats · 3 posts/day</div>
+						<p class="mt-3 min-h-[34px] text-[11.5px] leading-relaxed text-muted">{plan.tagline}</p>
+						<a href={`/checkout?plan=${plan.id}`} class={['btn btn-lg mt-5 w-full', plan.id === 'standard' ? 'btn-primary' : 'btn-secondary']}>Choose {plan.name} <Icon name="arrowRight" size={14} /></a>
+						<ul class="mt-5 grid gap-2">
+							{#each plan.features as item}
+								<li class="flex items-start gap-2 text-[11.5px] text-muted"><Icon name="check" size={12} class="mt-0.5 shrink-0 text-mint" />{item}</li>
+							{/each}
+						</ul>
+					</div>
 				</div>
-				<div class="mt-5 flex items-baseline gap-2">
-					<span class="stat-number text-[48px] leading-none">₦5,000</span>
-					<span class="text-[12px] text-muted">/ 14 days</span>
-				</div>
-				<div class="mt-1 text-[11px] text-faint">≈ ₦357 / day · full access included</div>
-				<a href="/checkout" class="btn btn-primary btn-lg mt-6 w-full">Activate Full Access <Icon name="arrowRight" size={14} /></a>
-				<p class="mt-3 text-center text-[10px] text-faint">Instant demo activation. No card required in this environment.</p>
-			</div>
-			<div class="p-6 md:p-8">
-				<div class="text-[11px] font-medium uppercase tracking-[0.12em] text-faint">Included</div>
-				<ul class="mt-4 grid gap-2.5">
-					{#each ['Specialist agent pipeline', 'Unlimited content generations', 'Research radar + 150 credits/cycle', 'Lead engine + 100 tracked leads', 'Profile Lab + Voice DNA', 'Automations + analytics', 'Direct LinkedIn publishing', 'Priority support'] as item}
-						<li class="flex items-center gap-2.5 text-[12px] text-muted"><Icon name="check" size={13} class="shrink-0 text-mint" />{item}</li>
-					{/each}
-				</ul>
-			</div>
+			{/each}
 		</div>
+		<p class="relative mt-5 text-center text-[10px] text-faint">Instant activation in this environment. No card is charged. Both plans are one-time 14-day passes — renew manually when you need another two weeks.</p>
 	</section>
 
 	<section id="faq" class="border-t border-line bg-canvas-2/50">
@@ -381,7 +390,7 @@
 				<p class="mx-auto mt-4 max-w-lg text-[13px] leading-relaxed text-muted">Open the demo workspace, run a full pipeline and see the difference between generated content and governed content.</p>
 				<div class="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
 					<a href="/login?demo=1" class="btn btn-primary btn-lg">Open the workspace <Icon name="arrowRight" size={14} /></a>
-					<a href="/checkout" class="btn btn-secondary btn-lg">Activate for ₦5,000 / 14 days</a>
+					<a href="/checkout?plan=standard" class="btn btn-secondary btn-lg">Activate Standard · ₦10,000 / 14 days</a>
 				</div>
 			</div>
 		</div>

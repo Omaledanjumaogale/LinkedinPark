@@ -108,7 +108,7 @@
 		</div>
 		<div class="divide-y divide-line">
 			{#each app.runs as item}
-				<button class={['flex w-full items-center gap-3 px-5 py-3.5 text-left transition hover:bg-white/3', selected === item.id ? 'bg-white/4' : '']} onclick={() => (selected = item.id)}>
+				<button class={['flex w-full items-center gap-3 px-5 py-3.5 text-left transition hover:bg-ink/3', selected === item.id ? 'bg-ink/4' : '']} onclick={() => (selected = item.id)}>
 					<span class={['grid h-8 w-8 shrink-0 place-items-center rounded-lg', item.status === 'complete' ? 'bg-mint/10 text-mint' : 'bg-amber/10 text-amber']}><Icon name={item.status === 'complete' ? 'checkCircle' : 'clock'} size={14} /></span>
 					<div class="min-w-0 flex-1">
 						<div class="truncate text-[11.5px] font-medium">{item.topic}</div>

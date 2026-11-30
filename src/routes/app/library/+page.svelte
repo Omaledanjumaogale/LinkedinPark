@@ -18,6 +18,7 @@
 	let selected = $state<Post | null>(null);
 	let pushOpen = $state(false);
 	let pushText = $state('');
+	let pushPostId = $state<string | undefined>(undefined);
 	let previewOpen = $state(false);
 
 	const formats = ['All', 'Story', 'Hot take', 'Framework', 'Insight', 'Confession', 'List'];
@@ -78,7 +79,7 @@
 <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
 	<div class="flex rounded-lg border border-line bg-panel-2/60 p-0.5">
 		{#each [['posts', 'Posts', app.posts.length], ['ideas', 'Ideas', app.ideas.length], ['sources', 'Sources', app.sources.length]] as [key, label, count]}
-			<button class={['flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] transition', tab === key ? 'bg-white/8 text-ink' : 'text-faint hover:text-muted']} onclick={() => (tab = key as 'posts' | 'ideas' | 'sources')}>
+			<button class={['flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] transition', tab === key ? 'bg-ink/8 text-ink' : 'text-faint hover:text-muted']} onclick={() => (tab = key as 'posts' | 'ideas' | 'sources')}>
 				{label}<span class="font-mono text-[8.5px] text-faint">{count}</span>
 			</button>
 		{/each}
@@ -109,9 +110,9 @@
 		</div>
 		<div class="divide-y divide-line">
 			{#each posts as post}
-				<button class="grid w-full grid-cols-1 gap-2 px-4 py-3 text-left transition hover:bg-white/3 lg:grid-cols-[minmax(0,1fr)_92px_90px_70px_110px_80px] lg:items-center lg:gap-3" onclick={() => { selected = post; previewOpen = true; }}>
+				<button class="grid w-full grid-cols-1 gap-2 px-4 py-3 text-left transition hover:bg-ink/3 lg:grid-cols-[minmax(0,1fr)_92px_90px_70px_110px_80px] lg:items-center lg:gap-3" onclick={() => { selected = post; previewOpen = true; }}>
 					<div class="flex min-w-0 items-center gap-3">
-						<span class="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-white/5 text-muted"><Icon name={post.media === 'carousel' ? 'layers' : post.media === 'image' ? 'eye' : 'studio'} size={12} /></span>
+						<span class="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-ink/5 text-muted"><Icon name={post.media === 'carousel' ? 'layers' : post.media === 'image' ? 'eye' : 'studio'} size={12} /></span>
 						<div class="min-w-0">
 							<div class="truncate text-[11.5px] font-medium text-ink">{post.title}</div>
 							<div class="mt-0.5 truncate text-[9.5px] text-faint">{post.body.split('\n')[0]}</div>
@@ -158,7 +159,7 @@
 			{#each sources as source}
 				<div class="grid grid-cols-[minmax(0,1fr)_80px_80px_80px] items-center gap-3 px-4 py-3">
 					<div class="flex min-w-0 items-center gap-2.5">
-						<span class="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-white/5 text-mint"><Icon name="source" size={11} /></span>
+						<span class="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-ink/5 text-mint"><Icon name="source" size={11} /></span>
 						<div class="min-w-0">
 							<div class="truncate text-[11px] font-medium">{source.title}</div>
 							<div class="truncate text-[9px] text-faint">{source.excerpt}</div>
@@ -166,7 +167,7 @@
 					</div>
 					<span class="text-[9.5px] text-muted">{source.type}</span>
 					<span class="font-mono text-[9.5px] text-faint">{source.chunks}</span>
-					<span class="flex items-center gap-2"><span class="text-[10px] text-mint">{source.relevance}</span><span class="h-1 w-10 overflow-hidden rounded-full bg-white/8"><span class="block h-full bg-mint" style={`width:${source.relevance}%`}></span></span></span>
+					<span class="flex items-center gap-2"><span class="text-[10px] text-mint">{source.relevance}</span><span class="h-1 w-10 overflow-hidden rounded-full bg-ink/8"><span class="block h-full bg-mint" style={`width:${source.relevance}%`}></span></span></span>
 				</div>
 			{/each}
 		</div>
@@ -189,9 +190,9 @@
 					<div><div class="font-mono text-[8px] uppercase tracking-wider text-faint">Leads</div><div class="mt-1 stat-number text-[14px] text-mint">{selected.stats.leads}</div></div>
 				</div>
 				{#if selected.status !== 'Published'}
-					<button class="btn btn-primary btn-sm w-full" onclick={() => { publishPost(selected!.id); previewOpen = false; }}>Publish now</button>
+					<button class="btn btn-primary btn-sm w-full" onclick={() => { publishPost(selected!.id); previewOpen = false; }}>Publish internally</button>
 				{/if}
-				<button class="btn btn-secondary btn-sm w-full" onclick={() => { pushText = selected!.body; pushOpen = true; }}><Icon name="send" size={11} /> Push to LinkedIn</button>
+				<button class="btn btn-secondary btn-sm w-full" onclick={() => { pushText = selected!.body; pushPostId = selected!.id; pushOpen = true; }}><Icon name="send" size={11} /> Push to LinkedIn</button>
 				<button class="btn btn-secondary btn-sm w-full" onclick={() => duplicate(selected!)}><Icon name="copy" size={11} /> Duplicate</button>
 				<button class="btn btn-ghost btn-sm w-full" onclick={() => { updatePost(selected!.id, { status: 'Archived' }); previewOpen = false; }}>Archive</button>
 				<button class="btn btn-ghost btn-sm w-full !text-rose" onclick={() => { deletePost(selected!.id); previewOpen = false; }}>Delete</button>
@@ -200,4 +201,15 @@
 	{/if}
 </Modal>
 
-<LinkedInPush open={pushOpen} text={pushText} onclose={() => (pushOpen = false)} />
+<LinkedInPush
+	open={pushOpen}
+	text={pushText}
+	postId={pushPostId}
+	onclose={() => {
+		pushOpen = false;
+		pushPostId = undefined;
+	}}
+	onpublished={(permalink) => {
+		if (pushPostId) publishPost(pushPostId, permalink);
+	}}
+/>

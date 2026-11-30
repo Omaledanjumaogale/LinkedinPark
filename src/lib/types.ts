@@ -77,6 +77,8 @@ export type Post = {
 	media: 'none' | 'image' | 'carousel' | 'document';
 	sourceIds: string[];
 	stats: { impressions: number; reactions: number; comments: number; reposts: number; leads: number };
+	/** Verified LinkedIn permalink, only set after a successful Company Page publish. */
+	url?: string | null;
 	agentRunId?: string;
 	notes?: string;
 };

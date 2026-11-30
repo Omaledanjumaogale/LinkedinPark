@@ -6,8 +6,71 @@ function dateIn(days: number): string {
 	return d.toISOString().slice(0, 10);
 }
 
-/** The one plan: ₦5,000 for 14 days of full access to every module. */
-export const PLAN = { name: 'Full Access', price: 5000, currency: 'NGN', interval: '14 days', seats: 3 } as const;
+export type PlanId = 'full' | 'standard';
+
+export type PlanDefinition = {
+	id: PlanId;
+	name: string;
+	price: number;
+	currency: 'NGN';
+	interval: string;
+	days: number;
+	seats: number;
+	/** Every subscription is capped at three LinkedIn posts per UTC day. */
+	postsPerDay: number;
+	tagline: string;
+	features: string[];
+};
+
+export const DAILY_POST_LIMIT = 3;
+
+/** Both passes run for 14 days and both cap publishing at 3 posts per day. */
+export const PLANS: PlanDefinition[] = [
+	{
+		id: 'full',
+		name: 'Full Access',
+		price: 5000,
+		currency: 'NGN',
+		interval: '14 days',
+		days: 14,
+		seats: 3,
+		postsPerDay: DAILY_POST_LIMIT,
+		tagline: 'The complete growth system for a founder or a small content team.',
+		features: [
+			'Specialist agent pipeline + unlimited generations',
+			'Research radar with 150 credits per cycle',
+			'Lead engine with 100 tracked leads',
+			'Profile Lab, Voice DNA and four automations',
+			'3 LinkedIn posts per day (both plans)',
+			'Three seats with Owner, Admin, Editor and Analyst roles'
+		]
+	},
+	{
+		id: 'standard',
+		name: 'Standard',
+		price: 10000,
+		currency: 'NGN',
+		interval: '14 days',
+		days: 14,
+		seats: 10,
+		postsPerDay: DAILY_POST_LIMIT,
+		tagline: 'The same system with a ten-seat team, priority routing and onboarding.',
+		features: [
+			'Everything in Full Access',
+			'Ten seats with approval workflows',
+			'Priority model routing and faster agent runs',
+			'Guided Company Page onboarding',
+			'3 LinkedIn posts per day (both plans)',
+			'Priority support with a 4-hour response target'
+		]
+	}
+];
+
+export const PLAN = PLANS[0];
+
+export function planById(id: string | null | undefined): PlanDefinition {
+	return PLANS.find((entry) => entry.id === id) ?? PLAN;
+}
 
 export const seedState: AppState = {
 	version: 2,
@@ -30,7 +93,7 @@ export const seedState: AppState = {
 			usage: [
 				{ label: 'AI generations', used: 184, limit: 500 },
 				{ label: 'Research credits', used: 61, limit: 150 },
-				{ label: 'LinkedIn pushes', used: 4, limit: 40 },
+				{ label: 'LinkedIn posts today', used: 0, limit: DAILY_POST_LIMIT },
 				{ label: 'Scheduled posts', used: 4, limit: 25 },
 				{ label: 'Tracked leads', used: 31, limit: 100 }
 			],

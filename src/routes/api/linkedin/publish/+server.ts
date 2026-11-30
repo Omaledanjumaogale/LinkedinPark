@@ -1,47 +1,62 @@
 import type { RequestHandler } from './$types';
-import { APP_SLUG } from '$lib/sync';
-import { convex } from '$lib/server/convex';
+import { json } from '$lib/server/http';
+import { actorOrResponse, permalinkFor, rateLimit, readJsonBody, requireSameOrigin } from '$lib/server/api';
+import { httpErrorFrom, publishTextPost } from '$lib/server/linkedin';
 
-const json = (data: unknown, status = 200) =>
-	new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
-
-type PublishBody = { text?: string; url?: string };
+const ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/;
 
 /**
- * POST /api/linkedin/publish — push a post straight into LinkedIn.
- * Body: { text, url? } — an optional url is appended as an article line.
- * The member token stays in the backend; the Convex action does the call.
+ * POST /api/linkedin/publish
+ * Publishes to the selected Company Page through Composio. Requires a valid
+ * session, a selected page and remaining quota. A client-provided postId makes
+ * the request idempotent: retries return the original publication instead of
+ * posting twice.
  */
-export const POST: RequestHandler = async ({ request }) => {
-	let body: PublishBody;
-	try {
-		body = (await request.json()) as PublishBody;
-	} catch {
-		return json({ ok: false, error: 'Invalid JSON body' }, 400);
+export const POST: RequestHandler = async ({ request, cookies, platform, url }) => {
+	const crossOrigin = requireSameOrigin(request, url);
+	if (crossOrigin) return crossOrigin;
+
+	const resolved = await actorOrResponse(cookies);
+	if ('response' in resolved) return resolved.response;
+	const { actor } = resolved;
+
+	const limited = rateLimit(`publish:${actor.key}`, 10, 60_000);
+	if (limited) return limited;
+
+	const body = await readJsonBody<{
+		text?: string;
+		postId?: string;
+		organizationId?: string;
+		mediaUrl?: string;
+		mediaAltText?: string;
+	}>(request);
+	if ('response' in body) return body.response;
+	const postId = body.data.postId ? String(body.data.postId) : undefined;
+	if (postId && !ID_PATTERN.test(postId)) {
+		return json({ ok: false, error: 'postId must match [A-Za-z0-9_-]{1,80}.', code: 'invalid_post_id' }, 400);
+	}
+	const organizationId = body.data.organizationId ? String(body.data.organizationId) : null;
+	if (organizationId && !/^\d{1,30}$/.test(organizationId)) {
+		return json({ ok: false, error: 'Invalid organizationId.', code: 'invalid_organization' }, 400);
 	}
 
-	const text = (body.text ?? '').trim();
-	if (!text) return json({ ok: false, error: 'Field "text" is required' }, 422);
-	if (text.length > 3000) return json({ ok: false, error: 'LinkedIn posts are limited to 3,000 characters' }, 422);
-
-	const payload = body.url ? `${text}\n\n${body.url}` : text;
-
-	const api = convex();
-	if (!api) return json({ ok: false, error: 'Backend unavailable' }, 503);
-
-	// Always 200: the custom-domain edge replaces 5xx responses with its own
-	// error page, so failures travel inside the JSON envelope.
 	try {
-		const result = await api.action('linkedin:publishPost' as never, {
-			workspaceSlug: APP_SLUG,
-			text: payload
-		} as never);
-		const data = result as { ok?: boolean; postUrn?: string; error?: string; needsConnect?: boolean };
-		if (!data?.ok) {
-			return json({ ok: false, error: data?.error ?? 'LinkedIn publish failed', needsConnect: data?.needsConnect });
-		}
-		return json({ ok: true, postUrn: data.postUrn, url: 'https://www.linkedin.com/feed/' });
+		const result = await publishTextPost(platform, actor, {
+			text: String(body.data.text ?? ''),
+			organizationId,
+			source: 'direct',
+			publicationId: postId,
+			media: body.data.mediaUrl ? { url: String(body.data.mediaUrl), altText: body.data.mediaAltText ?? null } : null
+		});
+		return json({
+			ok: true,
+			publication: result.publication,
+			postUrn: result.postUrn,
+			permalink: permalinkFor(result.postUrn),
+			quota: result.quota
+		});
 	} catch (error) {
-		return json({ ok: false, error: String(error) });
+		const info = httpErrorFrom(error);
+		return json({ ok: false, error: info.message, code: info.code }, info.status);
 	}
 };

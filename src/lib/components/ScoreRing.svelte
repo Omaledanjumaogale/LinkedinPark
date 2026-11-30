@@ -4,13 +4,13 @@
 	const radius = $derived((size - stroke) / 2);
 	const circumference = $derived(2 * Math.PI * radius);
 	const offset = $derived(circumference * (1 - Math.min(100, Math.max(0, score)) / 100));
-	const color = $derived(score >= 90 ? '#6ee7d8' : score >= 80 ? '#b9f36b' : score >= 65 ? '#f5c97b' : '#fb8fa3');
+	const color = $derived(score >= 90 ? 'var(--color-mint)' : score >= 80 ? 'var(--color-lime)' : score >= 65 ? 'var(--color-amber)' : 'var(--color-rose)');
 </script>
 
 <div class="inline-flex items-center gap-3">
 	<div class="relative shrink-0" style={`width:${size}px;height:${size}px`}>
 		<svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} class="-rotate-90">
-			<circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="rgba(255,255,255,0.07)" stroke-width={stroke} />
+			<circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="var(--color-line-strong)" stroke-width={stroke} />
 			<circle
 				cx={size / 2}
 				cy={size / 2}

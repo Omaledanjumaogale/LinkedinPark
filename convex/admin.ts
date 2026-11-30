@@ -61,10 +61,9 @@ export const verify = internalQuery({
 			.withIndex('by_token', (q) => q.eq('tokenHash', args.tokenHash))
 			.unique();
 		if (!session) return false;
-		if (session.expiresAt < Date.now()) {
-			await ctx.db.delete(session._id);
-			return false;
-		}
+		// Queries are read-only: an expired session is simply invalid. The
+		// sign-out mutation removes it.
+		if (session.expiresAt < Date.now()) return false;
 		return true;
 	}
 });
@@ -72,7 +71,7 @@ export const verify = internalQuery({
 /** Public admin-session validation used by the SvelteKit session endpoint. */
 export const verifySession = query({
 	args: { tokenHash: v.string() },
-	handler: async (ctx, args) => ctx.runQuery(internal.admin.verify, args)
+	handler: async (ctx, args): Promise<boolean> => ctx.runQuery(internal.admin.verify, args)
 });
 
 /** Public admin sign-out used by the SvelteKit logout endpoint. */

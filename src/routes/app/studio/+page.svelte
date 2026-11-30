@@ -6,7 +6,7 @@
 	import ScoreRing from '$lib/components/ScoreRing.svelte';
 	import LinkedInPreview from '$lib/components/LinkedInPreview.svelte';
 	import AgentTrace from '$lib/components/AgentTrace.svelte';
-	import { app, notify, runPipeline, saveDraftFromStudio, schedulePost, publishPost, studio, updatePost } from '$lib/store.svelte';
+	import { app, notify, runPipeline, saveDraftFromStudio, schedulePost, studio, updatePost } from '$lib/store.svelte';
 	import LinkedInPush from '$lib/components/LinkedInPush.svelte';
 	import { page } from '$app/stores';
 	import { formatDate, generatePost, scorePost } from '$lib/engine';
@@ -133,18 +133,21 @@
 	function publish() {
 		const post = saveDraftFromStudio();
 		updatePost(post.id, { body, score: scored.total, scores: scored.scores });
-		publishPost(post.id);
-		goto('/app/library');
+		pushPostId = post.id;
+		pushText = body;
+		pushOpen = true;
 	}
 
-	function saveDraftForPush(): string {
+	function saveDraftForPush(): { id: string; body: string } {
 		const post = saveDraftFromStudio();
 		updatePost(post.id, { body, score: scored.total, scores: scored.scores });
-		return body;
+		return { id: post.id, body };
 	}
 
 	function openPush() {
-		pushText = saveDraftForPush();
+		const draft = saveDraftForPush();
+		pushPostId = draft.id;
+		pushText = draft.body;
 		pushOpen = true;
 	}
 
@@ -162,6 +165,7 @@
 
 	let pushOpen = $state(false);
 	let pushText = $state('');
+	let pushPostId = $state('');
 
 	const formatIcon: Record<PostFormat, string> = {
 		Story: 'quote',
@@ -245,7 +249,7 @@
 					<label class="flex cursor-pointer items-start gap-2.5">
 						<input
 							type="checkbox"
-							class="mt-0.5 accent-[#6ee7d8]"
+							class="mt-0.5 accent-mint"
 							checked={studio.settings[toggle.key as 'useVoice' | 'useEvidence' | 'useTrends']}
 							onchange={(event) => {
 								const target = event.currentTarget as HTMLInputElement;
@@ -292,7 +296,7 @@
 			<div class="flex rounded-lg border border-line bg-panel-2/60 p-0.5">
 				{#each [['write', 'Write', 'studio'], ['preview', 'Preview', 'eye'], ['score', 'Score', 'target']] as [key, label, icon]}
 					<button
-						class={['flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[10.5px] transition', tab === key ? 'bg-white/8 text-ink' : 'text-faint hover:text-muted']}
+						class={['flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[10.5px] transition', tab === key ? 'bg-ink/8 text-ink' : 'text-faint hover:text-muted']}
 						onclick={() => (tab = key as 'write' | 'preview' | 'score')}
 					><Icon name={icon as string} size={11} /> {label}</button>
 				{/each}
@@ -332,13 +336,13 @@
 						</div>
 						<span>{body.split(/\s+/).filter(Boolean).length} words · {Math.max(1, Math.ceil(body.length / 140))} min read</span>
 					</div>
-					<div class="mt-2 h-0.5 overflow-hidden rounded-full bg-white/6">
+					<div class="mt-2 h-0.5 overflow-hidden rounded-full bg-ink/6">
 						<div class={['h-full rounded-full transition-all', body.length > charLimit ? 'bg-rose' : 'bg-gradient-to-r from-mint to-blue']} style={`width:${progress}%`}></div>
 					</div>
 				</div>
 			</div>
 		{:else if tab === 'preview'}
-			<div class="flex-1 overflow-y-auto bg-[#070b11] p-4 md:p-5">
+			<div class="flex-1 overflow-y-auto bg-canvas-2 p-4 md:p-5">
 				<div class="mx-auto max-w-[520px]">
 					<div class="mb-3 flex items-center justify-between font-mono text-[8.5px] uppercase tracking-[0.14em] text-faint">
 						<span>LinkedIn preview</span>
@@ -361,13 +365,13 @@
 						<button class="btn btn-secondary btn-sm mt-3 w-full" onclick={runAgents}><Icon name="refresh" size={12} /> Rewrite</button>
 					</div>
 					<div class="space-y-2.5">
-						{#each [{ key: 'Hook power', value: scored.scores.hook, color: '#6ee7d8', note: 'Specific, tense first line' }, { key: 'Voice authenticity', value: scored.scores.voice, color: '#7aa2ff', note: 'Sounds like you, not a model' }, { key: 'Value density', value: scored.scores.value, color: '#b9f36b', note: 'Every sentence earns its place' }, { key: 'Engagement potential', value: scored.scores.engagement, color: '#f5c97b', note: 'Invites a real reply' }] as dimension}
+						{#each [{ key: 'Hook power', value: scored.scores.hook, color: 'var(--color-mint)', note: 'Specific, tense first line' }, { key: 'Voice authenticity', value: scored.scores.voice, color: 'var(--color-blue)', note: 'Sounds like you, not a model' }, { key: 'Value density', value: scored.scores.value, color: 'var(--color-lime)', note: 'Every sentence earns its place' }, { key: 'Engagement potential', value: scored.scores.engagement, color: 'var(--color-amber)', note: 'Invites a real reply' }] as dimension}
 							<div class="rounded-xl border border-line bg-panel-2/40 p-3">
 								<div class="flex items-center justify-between">
 									<span class="text-[11px] font-medium text-ink">{dimension.key}</span>
 									<span class="stat-number text-[13px]" style={`color:${dimension.color}`}>{dimension.value}<span class="text-[9px] text-faint">/25</span></span>
 								</div>
-								<div class="mt-2 h-1 overflow-hidden rounded-full bg-white/8">
+								<div class="mt-2 h-1 overflow-hidden rounded-full bg-ink/8">
 									<div class="h-full rounded-full" style={`width:${(dimension.value / 25) * 100}%;background:${dimension.color}`}></div>
 								</div>
 								<div class="mt-1.5 text-[9.5px] text-faint">{dimension.note}</div>
@@ -437,7 +441,7 @@
 				<div class="flex items-center justify-between text-[9.5px] text-faint">
 					<span>Gate threshold</span><span>86 / 100</span>
 				</div>
-				<div class="mt-1.5 h-1 overflow-hidden rounded-full bg-white/8">
+				<div class="mt-1.5 h-1 overflow-hidden rounded-full bg-ink/8">
 					<div class={['h-full', scored.total >= 86 ? 'bg-mint' : 'bg-amber']} style={`width:${scored.total}%`}></div>
 				</div>
 			</div>
@@ -496,4 +500,10 @@
 	</aside>
 </div>
 
-<LinkedInPush open={pushOpen} text={pushText} onclose={() => (pushOpen = false)} onpublished={() => goto('/app/library')} />
+<LinkedInPush
+	open={pushOpen}
+	text={pushText}
+	postId={pushPostId}
+	onclose={() => (pushOpen = false)}
+	onpublished={() => goto('/app/library')}
+/>

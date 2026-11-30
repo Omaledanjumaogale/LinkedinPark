@@ -110,7 +110,7 @@
 				{/if}
 				{#each filtered as item, index}
 					<button
-						class={['flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left', index === selected ? 'bg-white/7 text-ink' : 'text-muted hover:bg-white/4']}
+						class={['flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left', index === selected ? 'bg-ink/7 text-ink' : 'text-muted hover:bg-ink/4']}
 						onmouseenter={() => (selected = index)}
 						onclick={() => choose(item)}
 					>

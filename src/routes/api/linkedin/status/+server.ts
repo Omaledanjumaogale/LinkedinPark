@@ -1,25 +1,55 @@
 import type { RequestHandler } from './$types';
-import { APP_SLUG } from '$lib/sync';
-import { convex } from '$lib/server/convex';
-import { linkedinConfigured } from '$lib/server/linkedin';
+import { json } from '$lib/server/http';
+import { composioState } from '$lib/server/composio';
+import { statusPayload } from '$lib/server/linkedin';
+import { resolveActor } from '$lib/server/auth';
+import { permalinkFor } from '$lib/server/api';
 
-const json = (data: unknown, status = 200) =>
-	new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
-
-/** GET /api/linkedin/status — is this workspace connected to LinkedIn? */
-export const GET: RequestHandler = async () => {
-	const api = convex();
-	if (!api) return json({ configured: linkedinConfigured(), connected: false });
+/**
+ * GET /api/linkedin/status
+ * Real connection state for the signed-in actor, including Company Pages,
+ * rolling 24h quota and recent publication records.
+ */
+export const GET: RequestHandler = async ({ cookies, platform, url }) => {
+	const config = composioState();
+	const resolved = await resolveActor(cookies);
+	if ('error' in resolved) {
+		return json({
+			ok: true,
+			...config,
+			connected: false,
+			requiresAuth: resolved.status === 401,
+			code: resolved.code,
+			error: resolved.error,
+			quota: { limit: 3, used: 0, remaining: 3 }
+		});
+	}
 
 	try {
-		const account = (await api.query('linkedin:getAccount' as never, { workspaceSlug: APP_SLUG } as never)) as {
-			memberUrn?: string;
-			name?: string;
-			expiresAt?: number;
-		} | null;
-		const connected = Boolean(account && (!account.expiresAt || account.expiresAt > Date.now()));
-		return json({ configured: linkedinConfigured(), connected, account: connected ? account : null });
-	} catch {
-		return json({ configured: linkedinConfigured(), connected: false });
+		const payload = await statusPayload(platform, resolved.actor);
+		if (url.searchParams.get('drain') === '1') {
+			const { runOutbox } = await import('$lib/server/linkedin');
+			await runOutbox(platform, resolved.actor, 5);
+		}
+		return json({
+			ok: true,
+			...config,
+			...payload,
+			publications: payload.publications.map((publication) => ({
+				...publication,
+				permalink: permalinkFor(publication.linkedInPostUrn)
+			}))
+		});
+	} catch (error) {
+		return json(
+			{
+				ok: false,
+				...config,
+				connected: false,
+				error: error instanceof Error ? error.message : String(error),
+				quota: { limit: 3, used: 0, remaining: 3 }
+			},
+			502
+		);
 	}
 };

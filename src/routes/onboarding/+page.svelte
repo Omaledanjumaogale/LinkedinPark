@@ -51,7 +51,7 @@
 			</div>
 			<div class="mt-2 flex gap-1.5">
 				{#each steps as _, index}
-					<span class={['h-1 flex-1 rounded-full transition-colors', index <= step ? 'bg-gradient-to-r from-mint to-blue' : 'bg-white/8']}></span>
+					<span class={['h-1 flex-1 rounded-full transition-colors', index <= step ? 'bg-gradient-to-r from-mint to-blue' : 'bg-ink/8']}></span>
 				{/each}
 			</div>
 		</div>

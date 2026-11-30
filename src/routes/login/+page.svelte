@@ -4,6 +4,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import { browser } from '$app/environment';
 	import { app, notify } from '$lib/store.svelte';
+	import { enterDemoWorkspace } from '$lib/linkedin-client';
 
 	let email = $state('maya@fieldnote.io');
 	let password = $state('demo-workspace');
@@ -12,12 +13,16 @@
 	// OAuth error banner hydrates after the shell reaches the client.
 	let oauthError = $state(browser ? new URLSearchParams(location.search).get('error') ?? '' : '');
 
-	function enterDemo() {
+	async function enterDemo() {
 		loading = true;
-		setTimeout(() => {
+		try {
+			await enterDemoWorkspace();
 			notify(`Signed in as ${app.user.name}`);
-			goto('/app');
-		}, 550);
+			await goto('/app');
+		} catch (error) {
+			notify(error instanceof Error ? error.message : 'Could not start the demo workspace', 'amber');
+			loading = false;
+		}
 	}
 </script>
 
@@ -86,7 +91,7 @@
 					<input class="input" type="password" bind:value={password} autocomplete="current-password" />
 				</label>
 				<div class="flex items-center justify-between text-[11px]">
-					<label class="flex items-center gap-2 text-muted"><input type="checkbox" checked class="accent-[#6ee7d8]" /> Remember me</label>
+					<label class="flex items-center gap-2 text-muted"><input type="checkbox" checked class="accent-mint" /> Remember me</label>
 					<button type="button" class="text-mint hover:underline">Forgot password?</button>
 				</div>
 				<button class="btn btn-primary w-full" type="submit" disabled={loading}>
@@ -109,7 +114,7 @@
 					<span class="text-[11px] font-medium">No workspace yet?</span>
 					<a href="/checkout" class="text-[11px] text-mint hover:underline">Activate Full Access</a>
 				</div>
-				<p class="mt-1 text-[10.5px] leading-relaxed text-faint">₦5,000 for 14 days · every module included · cancel anytime.</p>
+				<p class="mt-1 text-[10.5px] leading-relaxed text-faint">₦5,000 for 14 days · every module included · one-time pass.</p>
 			</div>
 		</div>
 	</div>

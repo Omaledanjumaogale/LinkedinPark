@@ -30,5 +30,5 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 };
 
 if (!serverEnv.githubClientSecret && import.meta.env.DEV) {
-	console.warn('[linkinpark] GITHUB_CLIENT_SECRET is not set; GitHub sign-in will be rejected.');
+	console.warn('[linkedinpark] GITHUB_CLIENT_SECRET is not set; GitHub sign-in will be rejected.');
 }

@@ -2,7 +2,7 @@
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import Modal from '$lib/components/Modal.svelte';
-	import { app, notify, resetWorkspace, updateVoice } from '$lib/store.svelte';
+	import { app, notify, persist, resetWorkspace, updateVoice } from '$lib/store.svelte';
 
 	let inviteOpen = $state(false);
 	let inviteEmail = $state('');
@@ -44,7 +44,12 @@
 	description="Members, integrations, guardrails and the audit trail that keeps every automated action accountable."
 >
 	{#snippet actions()}
-		<button class="btn btn-secondary btn-sm" onclick={() => notify('Workspace settings saved')}><Icon name="check" size={13} /> Save changes</button>
+		<button
+					class="btn btn-secondary btn-sm"
+					onclick={() => {
+						persist();
+						notify('Workspace settings saved');
+					}}><Icon name="check" size={13} /> Save changes</button>
 	{/snippet}
 </PageHeader>
 
@@ -53,9 +58,9 @@
 		<section class="card p-5">
 			<div class="text-[13px] font-semibold">Workspace</div>
 			<div class="mt-4 grid gap-4 sm:grid-cols-2">
-				<label class="block"><span class="label">Name</span><input class="input" value={app.workspace.name} /></label>
+				<label class="block"><span class="label">Name</span><input class="input" value={app.workspace.name} oninput={(e) => (app.workspace.name = e.currentTarget.value)} /></label>
 				<label class="block"><span class="label">Timezone</span>
-					<select class="select">
+					<select class="select" onchange={(e) => (app.workspace.timezone = e.currentTarget.value)}>
 						{#each ['Europe/London', 'Europe/Berlin', 'America/New_York', 'America/Los_Angeles', 'Asia/Singapore', 'Asia/Tokyo'] as tz}
 							<option selected={tz === app.workspace.timezone}>{tz}</option>
 						{/each}

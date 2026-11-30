@@ -2,13 +2,15 @@
 	import { goto } from '$app/navigation';
 	import Logo from '$lib/components/Logo.svelte';
 	import Icon from '$lib/components/Icon.svelte';
-	import { page } from '$app/stores';
+	import { browser } from '$app/environment';
 	import { app, notify } from '$lib/store.svelte';
 
 	let email = $state('maya@fieldnote.io');
 	let password = $state('demo-workspace');
 	let loading = $state(false);
-	const oauthError = $derived($page.url.searchParams.get('error') ?? '');
+	// Browser-only read: the page is prerendered as a static shell, so the
+	// OAuth error banner hydrates after the shell reaches the client.
+	let oauthError = $state(browser ? new URLSearchParams(location.search).get('error') ?? '' : '');
 
 	function enterDemo() {
 		loading = true;

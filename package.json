@@ -6,7 +6,7 @@
   "description": "LinkedinPark — the enterprise LinkedIn growth operating system. One workspace for research, content, profile, leads and revenue.",
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build",
+    "build": "vite build && node scripts/verify-static.mjs",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "convex:dev": "convex dev",

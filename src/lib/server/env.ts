@@ -31,7 +31,7 @@ export const serverEnv = {
 		return env.SUPER_ADMIN_PASSWORD || '';
 	},
 	get sessionSecret(): string {
-		return env.ADMIN_SESSION_SECRET || 'linkinpark-dev-session-secret';
+		return env.ADMIN_SESSION_SECRET || 'linkedinpark-dev-session-secret';
 	},
 	get agnesKey(): string {
 		return env.AGNES_API_KEY || '';

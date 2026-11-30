@@ -1,5 +1,9 @@
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
+
+// The admin console must never be prerendered: it reads the admin session
+// cookie on every request and renders different state per visitor.
+export const prerender = false;
 import { convex } from '$lib/server/convex';
 import { serverEnv } from '$lib/server/env';
 import { ADMIN_COOKIE, clearAdminCookie, hashToken, setAdminCookie } from '$lib/server/session';

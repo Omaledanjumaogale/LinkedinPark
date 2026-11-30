@@ -1,7 +1,7 @@
 import { browser } from '$app/environment';
 import { seedState } from '$lib/data/seed';
 import { generatePost, recomputeProfile, scoreLead, uid } from '$lib/engine';
-import { pullWorkspaceState, pushWorkspaceState, registerEcosystemInstance, syncConfigured } from '$lib/sync';
+import { pullWorkspaceState, pushWorkspaceState, registerEcosystemInstance, stateFingerprint, syncConfigured } from '$lib/sync';
 import type {
 	AgentRun,
 	AppState,
@@ -73,6 +73,10 @@ export const studio = $state<{
 
 let hydrated = false;
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
+// Fingerprint of the last snapshot handed to the backend. Every persist() call
+// recomputes it; a push is only scheduled when the fingerprint differs, so
+// unchanged state never generates a Convex write or its read traffic.
+let lastPushedFingerprint = '';
 
 export function hydrate(): void {
 	if (!browser || hydrated) return;
@@ -85,10 +89,11 @@ export function hydrate(): void {
 	void (async () => {
 		try {
 			const remote = await pullWorkspaceState();
-			if (remote.available && remote.state && typeof remote.state === 'object') {
+				if (remote.available && remote.state && typeof remote.state === 'object') {
 				const remoteVersion = (remote.state as { version?: number }).version;
 				if (remoteVersion === seedState.version) {
 					Object.assign(app, remote.state);
+					lastPushedFingerprint = stateFingerprint(remote.state);
 					notify('Workspace synced from the live backend', 'blue');
 				}
 			}
@@ -103,12 +108,23 @@ export function persist(): void {
 	if (!browser) return;
 	try {
 		const snapshot = $state.snapshot(app);
-		localStorage.setItem(KEY, JSON.stringify(snapshot));
+		const json = JSON.stringify(snapshot);
+		localStorage.setItem(KEY, json);
 		if (syncConfigured()) {
+			// Convex write gating: only schedule a push when the snapshot actually
+			// differs from the last one pushed. Rapid same-value writes collapse
+			// into zero backend traffic.
+			const fingerprint = stateFingerprint(snapshot);
+			if (fingerprint === lastPushedFingerprint) return;
 			if (pushTimer) clearTimeout(pushTimer);
-			pushTimer = setTimeout(() => {
-				void pushWorkspaceState(app, app.user.email);
-			}, 900);
+			pushTimer = setTimeout(async () => {
+				// Record the fingerprint only after a transport accepted the
+				// snapshot — a failed push must leave the gate open, otherwise a
+				// poisoned fingerprint would suppress all later real changes.
+				if (await pushWorkspaceState(app, app.user.email)) {
+					lastPushedFingerprint = stateFingerprint(app);
+				}
+			}, 1200);
 		}
 	} catch {
 		// Storage can be unavailable in private mode; the session still works.

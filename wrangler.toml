@@ -3,6 +3,13 @@ compatibility_date = "2026-01-01"
 compatibility_flags = ["nodejs_compat"]
 pages_build_output_dir = ".svelte-kit/cloudflare"
 
+# Bulk data plane: full workspace-state snapshots live in R2 (free-tier
+# Standard storage, zero egress fees) instead of Convex. Convex stays a thin
+# control plane (accounts, sessions, entitlements, tokens, quotas).
+[[r2_buckets]]
+bucket_name = "linkedinpark-state"
+binding = "linkedinpark_state"
+
 [vars]
 PUBLIC_SITE_URL = "https://linkedinpark.ewinproject.org"
 PUBLIC_DEMO_MODE = "true"

@@ -31,5 +31,5 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 
 // serverEnv referenced to fail fast when unconfigured
 if (!serverEnv.googleClientSecret && import.meta.env.DEV) {
-	console.warn('[linkinpark] GOOGLE_CLIENT_SECRET is not set; Google sign-in will be rejected.');
+	console.warn('[linkedinpark] GOOGLE_CLIENT_SECRET is not set; Google sign-in will be rejected.');
 }

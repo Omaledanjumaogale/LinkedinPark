@@ -9,7 +9,7 @@ const json = (data: unknown, status = 200) =>
 export const GET: RequestHandler = async () => {
 	const convex = await convexHealth();
 	return json({
-		service: 'linkinpark',
+		service: 'linkedinpark',
 		status: 'ok',
 		version: '1.1.0',
 		time: new Date().toISOString(),
@@ -17,7 +17,8 @@ export const GET: RequestHandler = async () => {
 			convex: {
 				configured: convex.configured,
 				connected: convex.ok,
-				error: convex.error ?? null
+				error: convex.error ?? (convex.ok ? null : 'unreachable or plan-limited'),
+				disabled: convex.disabled
 			},
 			ai: {
 				provider: 'agnes',

@@ -7,7 +7,7 @@ import { oauthExchangeHandler } from './oauth';
 
 const pingHandler = httpAction(async () =>
 	new Response(
-		JSON.stringify({ service: 'linkinpark', status: 'ok', time: new Date().toISOString() }),
+		JSON.stringify({ service: 'linkedinpark', status: 'ok', time: new Date().toISOString() }),
 		{
 			status: 200,
 			headers: {

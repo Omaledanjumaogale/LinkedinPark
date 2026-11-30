@@ -27,14 +27,41 @@ LinkedinPark is a working SvelteKit + Tailwind application. It runs end-to-end i
 | --- | --- |
 | Production site | **https://linkedinpark.ewinproject.org** |
 | Pages.dev | https://linkedinpark.pages.dev |
-| Backend | Convex `efficient-dotterel-461` (eu-west-1) — https://efficient-dotterel-461.eu-west-1.convex.cloud |
+| Backend (control plane) | Convex `efficient-dotterel-461` (eu-west-1) — accounts, sessions, entitlements, LinkedIn tokens. *Status: Convex paused this deployment because the account exceeded free-plan limits; the app degrades gracefully and `\u200b/api/health` reports it honestly.* |
+| Bulk data plane | Cloudflare R2 `linkedinpark-state` bucket — full workspace-state snapshots via `/api/sync/state/[slug]` (free storage, zero egress, single-key overwrite) |
 | Health | `/api/health` — Convex connectivity, AGNES AI, OAuth, admin console, ecosystem binding |
 | Super admin | `/admin` — credentials validated against the Convex backend (hashed, 12 h sessions) |
 | Ecosystem manifest | `/api/ecosystem/manifest` |
 | LinkedIn publishing | `/api/linkedin/{start,callback,status,publish,disconnect}` — member OAuth (w_member_social) with the token kept server-side; posts go out through the Convex `linkedin:publishPost` action. Manual push (copy + composer) works without credentials |
 | Ecosystem hub | Part of the **EWIN Project Ecosystem** — registered in `Omaledanjumaogale/E_WIN_Project_Ecosystem` |
 
-**Sign-in:** Google and GitHub OAuth (server-side code exchange in Convex; 30-day hashed sessions) plus the instant demo workspace. AGNES AI (`agnes-2.5-flash`) powers live generation with an automatic deterministic fallback; client-side mock state auto-reconciles with the live `workspaceState` snapshot whenever the backend responds.
+**Sign-in:** Google and GitHub OAuth (server-side code exchange in Convex; 30-day hashed sessions) plus the instant demo workspace. AGNES AI (`agnes-2.5-flash`) powers live generation with an automatic deterministic fallback; workspace state syncs through the R2 bulk-data plane (Convex fallback) with hash-gated, debounced pushes — unchanged state never generates a backend write.
+
+### Static-first request budget
+
+Built for Cloudflare Pages' shared Functions allowance: every public page is prerendered to a real HTML file and excluded from Worker invocation via `_routes.json`, so pure page loads never consume a Function request and the site keeps serving static shells + the recovery page even if the allowance is exhausted (Cloudflare fails open).
+
+| Static (prerendered, no Worker) | Dynamic (Worker-invoked) |
+| --- | --- |
+| `/`, `/login`, `/checkout`, `/onboarding` | `/api/*` — auth, OAuth callbacks, AI, LinkedIn, health, manifest, state sync |
+| `/app` + all 12 module pages | `/admin`, `/admin/*` — cookie-gated super-admin console |
+| `/sitemap.xml`, `404.html` recovery page | `/app/*` unknown slugs — real 404 via the dynamic catch-all |
+
+`scripts/verify-static.mjs` runs as part of `npm run build` and fails the build if any static shell or the recovery page is missing, or if `_routes.json` no longer excludes page loads / include the protected paths.
+
+#### Post-deploy verification checklist
+
+```bash
+BASE=https://linkedinpark.ewinproject.org
+# 1. static pages: 200 + text/html, no Worker needed
+for u in / /login /checkout /app /app/studio /app/billing; do curl -s -o /dev/null -w "%{http_code} %{content_type} $u\n" "$BASE$u"; done
+# 2. recovery page for unknown public routes (404 with navigation, not “Not Found”)
+curl -s "$BASE/no-such-page" | grep -q "Service temporarily limited" && echo "recovery page OK"
+# 3. protected backend still served by the Worker
+ curl -s "$BASE/api/health" | grep -q '"status":"ok"' && echo "api OK"
+# 4. state sync endpoint
+curl -s "$BASE/api/sync/state/linkedinpark"   # {"ok":true,"available":…}
+```
 
 ## Run it
 
@@ -106,6 +133,8 @@ See `.env.example`. Nothing is required for the demo; provider keys are only nee
 src/routes/+page.svelte        # Marketing site
 src/routes/admin/              # Super-admin console (EWIN control plane)
 src/routes/api/auth/…          # Google/GitHub OAuth + session/logout
+src/routes/api/sync/state/     # R2-backed workspace-state sync (bulk data plane)
+src/routes/api/linkedin/…      # LinkedIn OAuth + direct publishing
 src/routes/login|checkout      # Demo sign-in / plan activation
 src/routes/onboarding/         # 4-step workspace setup
 src/routes/app/…               # 13 workspace modules

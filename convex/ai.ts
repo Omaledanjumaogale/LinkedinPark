@@ -91,7 +91,7 @@ export const healthHandler = httpAction(async () => {
 	const configured = Boolean(process.env.AGNES_API_KEY);
 	return new Response(
 		JSON.stringify({
-			service: 'linkinpark-convex',
+			service: 'linkedinpark-convex',
 			status: 'ok',
 			ai: { provider: 'agnes', configured },
 			time: new Date().toISOString()

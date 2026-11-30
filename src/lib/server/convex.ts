@@ -44,6 +44,7 @@ export type ConvexHealth = {
 	configured: boolean;
 	ping?: unknown;
 	error?: string;
+	disabled?: boolean;
 };
 
 export async function convexHealth(): Promise<ConvexHealth> {
@@ -51,8 +52,26 @@ export async function convexHealth(): Promise<ConvexHealth> {
 	if (!url) return { ok: false, configured: false, error: 'PUBLIC_CONVEX_URL is not set' };
 	try {
 		const response = await fetch(`${url}/api/ping`, { method: 'GET', headers: { accept: 'application/json' } });
-		const data = (await response.json()) as { status?: string };
-		return { ok: response.ok && data.status === 'ok', configured: true, ping: data };
+		const text = await response.text();
+		let data: { status?: string; code?: string } = {};
+		try {
+			data = JSON.parse(text) as { status?: string; code?: string };
+		} catch {
+			// non-JSON body (e.g. HTML error page)
+		}
+		if (!response.ok) {
+			// Convex disables deployments that exceed free-plan limits; surface
+			// that instead of a bare connected:false.
+			const disabled = /free plan|plan limits|disabled/i.test(text);
+			return {
+				ok: false,
+				configured: true,
+				error: data.code || `HTTP ${response.status}`,
+				disabled: disabled || undefined,
+				ping: data
+			};
+		}
+		return { ok: data.status === 'ok', configured: true, ping: data };
 	} catch (error) {
 		return { ok: false, configured: true, error: String(error) };
 	}

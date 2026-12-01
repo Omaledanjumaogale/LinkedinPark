@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
 	import { hydrate } from '$lib/store.svelte';
+	import { registerPwa } from '$lib/pwa';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 
 	let { children }: { children: Snippet } = $props();
@@ -13,7 +14,10 @@
 	// without a header get a floating control so the theme is always reachable.
 	const floating = $derived(path !== '/' && !path.startsWith('/app') && !path.startsWith('/admin'));
 
-	onMount(() => hydrate());
+	onMount(() => {
+		void hydrate();
+		registerPwa();
+	});
 </script>
 
 {#if floating}

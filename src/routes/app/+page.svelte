@@ -6,6 +6,7 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import Modal from '$lib/components/Modal.svelte';
+	import WorkspaceModeSwitch from '$lib/components/WorkspaceModeSwitch.svelte';
 	import { app, createIdea, studio, ui } from '$lib/store.svelte';
 	import { compact, formatDate, relativeDate } from '$lib/engine';
 	import type { PostFormat } from '$lib/types';
@@ -86,7 +87,7 @@
 >
 	{#snippet actions()}
 		{#if ui.admin}
-			<a href="/admin" class="btn btn-secondary btn-sm"><Icon name="shield" size={13} /> Admin console</a>
+			<WorkspaceModeSwitch mode="app" />
 		{/if}
 		<button class="btn btn-secondary btn-sm" onclick={() => (ideaOpen = true)}><Icon name="plus" size={13} /> Capture idea</button>
 		<button class="btn btn-primary btn-sm" onclick={() => goto('/app/studio')}><Icon name="spark" size={13} /> Open studio</button>

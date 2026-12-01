@@ -227,8 +227,19 @@
 		white-space: nowrap;
 		user-select: none;
 	}
-	.btn:active {
-		transform: translateY(1px);
+	.btn:active,
+	.press-3d:active {
+		transform: translateY(1px) scale(0.975);
+		box-shadow:
+			0 0 0 3px color-mix(in srgb, var(--color-mint) 18%, transparent),
+			0 0 32px -6px color-mix(in srgb, var(--color-mint) 55%, transparent);
+	}
+	.press-3d {
+		transition:
+			transform 120ms ease,
+			box-shadow 160ms ease,
+			background-color 160ms ease,
+			color 160ms ease;
 	}
 	.btn:disabled {
 		opacity: 0.45;

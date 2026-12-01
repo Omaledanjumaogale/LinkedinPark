@@ -4,6 +4,7 @@
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import Modal from '$lib/components/Modal.svelte';
+	import InstallApp from '$lib/components/InstallApp.svelte';
 	import { app, notify, persist, resetWorkspace, updateVoice } from '$lib/store.svelte';
 	import {
 		disconnectLinkedIn,
@@ -203,6 +204,8 @@
 				</label>
 			</div>
 		</section>
+
+		<InstallApp />
 
 		<section class="card overflow-hidden">
 			<div class="flex items-center justify-between border-b border-line px-5 py-4">

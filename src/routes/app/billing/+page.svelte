@@ -2,7 +2,7 @@
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import MetricCard from '$lib/components/MetricCard.svelte';
-	import { app, notify } from '$lib/store.svelte';
+	import { app, ui } from '$lib/store.svelte';
 	import { PLANS } from '$lib/data/seed';
 
 	const usage = $derived(app.workspace.plan.usage);
@@ -10,15 +10,15 @@
 	const members = $derived(app.workspace.members);
 
 	const current = $derived(PLANS.find((entry) => entry.name === app.workspace.plan.plan) ?? PLANS[0]);
+	const postPolicy = $derived(ui.admin ? 'Unlimited posts as super admin.' : 'Capped at 3 LinkedIn posts per day.');
 	const features = $derived([
 		...current.features,
 		`${current.seats} seat${current.seats === 1 ? '' : 's'} included`,
 		'Priority support + onboarding'
 	] as const);
 
-	function downloadInvoice(id: string) {
-		notify(`${id} receipt is ready in your billing history`, 'blue');
-	}
+	const BILLING_PORTAL = 'https://ewinproject.org/checkout?source=linkedinpark';
+	const WALLET_PORTAL = 'https://ewinproject.org/wallet';
 </script>
 
 <svelte:head><title>Billing · LinkedinPark</title></svelte:head>
@@ -26,12 +26,12 @@
 <PageHeader
 	eyebrow="Plan & billing"
 	title="Two passes. One workspace."
-	description={`Your ${current.name} pass covers every module for the full 14-day cycle, capped at 3 LinkedIn posts per day. Renewal, usage and invoices live here.`}
+	description={`Your ${current.name} pass covers every module for the full 14-day cycle. ${postPolicy} Usage, central receipts and renewal live here.`}
 >
 	{#snippet actions()}
 		<span class="chip chip-mint"><Icon name="checkCircle" size={12} /> {app.workspace.plan.plan} · active</span>
 		<a href="/app/wallet" class="btn btn-primary btn-sm"><Icon name="wallet" size={13} /> Affiliate wallet</a>
-		<button class="btn btn-secondary btn-sm" onclick={() => notify('Billing portal opens in the production deployment', 'blue')}><Icon name="external" size={13} /> Manage payment</button>
+		<a href={BILLING_PORTAL} rel="external" class="btn btn-secondary btn-sm"><Icon name="external" size={13} /> Manage payment</a>
 	{/snippet}
 </PageHeader>
 
@@ -81,9 +81,18 @@
 		</section>
 
 		<section class="card overflow-hidden">
-			<div class="border-b border-line px-5 py-4">
-				<div class="text-[13px] font-semibold">Invoices</div>
+			<div class="flex items-center justify-between border-b border-line px-5 py-4">
+				<div class="text-[13px] font-semibold">Central receipts</div>
+				<a href={WALLET_PORTAL} rel="external" class="text-[10px] text-mint hover:underline">E-WIN wallet <Icon name="external" size={10} class="inline" /></a>
 			</div>
+			{#if !invoices.length}
+				<div class="px-5 py-6 text-center">
+					<div class="mx-auto grid h-9 w-9 place-items-center rounded-lg bg-mint/8 text-mint"><Icon name="check" size={14} /></div>
+					<p class="mt-2 text-[11px] font-medium">No local invoices</p>
+					<p class="mx-auto mt-1 max-w-xs text-[9.5px] leading-relaxed text-faint">E-WIN issues every receipt centrally. Your payment history, VAT receipt and refund status live in the E-WIN wallet.</p>
+					<a href={WALLET_PORTAL} rel="external" class="btn btn-secondary btn-sm mt-3">Open E-WIN wallet <Icon name="external" size={11} /></a>
+				</div>
+			{/if}
 			<div class="divide-y divide-line">
 				{#each invoices as invoice}
 					<div class="flex items-center gap-3 px-5 py-3">
@@ -94,7 +103,7 @@
 						</div>
 						<span class="chip chip-mint !py-0.5 text-[8px]">{invoice.status}</span>
 						<span class="stat-number text-[13px]">${invoice.amount.toLocaleString()}</span>
-						<button class="btn btn-ghost btn-sm !px-2" onclick={() => downloadInvoice(invoice.id)} title="Download"><Icon name="download" size={13} /></button>
+						<a href={WALLET_PORTAL} rel="external" class="btn btn-ghost btn-sm !px-2" title="Open central receipt"><Icon name="external" size={13} /></a>
 					</div>
 				{/each}
 			</div>
@@ -120,7 +129,7 @@
 					<div class="flex justify-between"><span class="text-muted">VAT (7.5% where applicable)</span><span>₦0.00</span></div>
 					<div class="flex justify-between font-medium"><span>Total</span><span>₦{current.price.toLocaleString()}.00</span></div>
 				</div>
-				<button class="btn btn-secondary btn-sm mt-4 w-full" onclick={() => notify('Renewal settings are managed in the E-WIN billing portal', 'blue')}>Renewal settings</button>
+				<a href={BILLING_PORTAL} rel="external" class="btn btn-secondary btn-sm mt-4 w-full">Renewal settings <Icon name="external" size={12} /></a>
 			</div>
 		</section>
 
@@ -143,7 +152,7 @@
 					</div>
 				{/each}
 			</div>
-			<button class="btn btn-secondary btn-sm mt-3 w-full" onclick={() => notify('Invite flow opens in workspace settings', 'blue')}><Icon name="userPlus" size={12} /> Invite a teammate</button>
+			<a href="/app/settings" class="btn btn-secondary btn-sm mt-3 w-full"><Icon name="userPlus" size={12} /> Invite a teammate</a>
 		</section>
 
 		<section class="card p-4">

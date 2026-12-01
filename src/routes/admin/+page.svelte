@@ -5,6 +5,7 @@
 	import Logo from '$lib/components/Logo.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
+	import WorkspaceModeSwitch from '$lib/components/WorkspaceModeSwitch.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -44,7 +45,7 @@
 		</a>
 		<div class="flex flex-wrap items-center justify-end gap-1.5">
 			{#if data.authed}
-				<a href="/app" class="btn btn-secondary btn-sm"><Icon name="home" size={13} /> Dashboard</a>
+				<WorkspaceModeSwitch mode="admin" />
 			{/if}
 			<ThemeToggle />
 			{#if data.authed}

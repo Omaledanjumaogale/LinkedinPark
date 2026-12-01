@@ -33,6 +33,8 @@ const STATIC_ROUTES = {
 	'/app/frameworks': 'app/frameworks.html',
 	'/app/billing': 'app/billing.html',
 	'/app/settings': 'app/settings.html',
+	'/app/wallet': 'app/wallet.html',
+	'/offline': 'offline.html',
 	'/sitemap.xml': 'sitemap.xml'
 };
 
@@ -48,6 +50,21 @@ for (const [route, file] of Object.entries(STATIC_ROUTES)) {
 }
 if (!existsSync(join(OUT, RECOVERY_PAGE))) {
 	errors.push(`missing fail-open recovery page (${OUT}/${RECOVERY_PAGE})`);
+}
+
+// PWA installability assets must ship with every deployment.
+for (const asset of [
+	'manifest.webmanifest',
+	'sw.js',
+	'_headers',
+	'icons/icon-192.png',
+	'icons/icon-512.png',
+	'icons/maskable-512.png',
+	'icons/apple-touch-icon.png',
+	'splash/iphone-1170x2532.png',
+	'splash/iphone-1290x2796.png'
+]) {
+	if (!existsSync(join(OUT, asset))) errors.push(`missing PWA asset ${OUT}/${asset}`);
 }
 
 // 2. _routes.json rules
@@ -75,5 +92,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-	`✓ static deployment verified: ${Object.keys(STATIC_ROUTES).length} static shells + ${RECOVERY_PAGE} present, _routes.json excludes page loads and protects /api/* and /admin`
+	`✓ static deployment verified: ${Object.keys(STATIC_ROUTES).length} static shells + ${RECOVERY_PAGE} + installable PWA assets, _routes.json excludes page loads and protects /api/* and /admin`
 );

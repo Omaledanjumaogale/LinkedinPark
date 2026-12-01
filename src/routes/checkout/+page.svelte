@@ -1,37 +1,25 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import Logo from '$lib/components/Logo.svelte';
 	import Icon from '$lib/components/Icon.svelte';
-	import { activatePlan, notify } from '$lib/store.svelte';
 	import { planById } from '$lib/data/seed';
 
-	let company = $state('Fieldnote Studio');
-	let name = $state('Maya Okafor');
-	let email = $state('maya@fieldnote.io');
-	let card = $state('4242 4242 4242 4242');
-	let loading = $state(false);
+	const CENTRAL_CHECKOUT = 'https://ewinproject.org/checkout';
 
 	let planId = $state('full');
+	let checkoutHref = $state(`${CENTRAL_CHECKOUT}?source=linkedinpark`);
 	const chosen = $derived(planById(planId));
 	const price = $derived(`₦${chosen.price.toLocaleString()}`);
 
-	// Read the query string after hydration: /checkout is prerendered, so
-	// $page.url.searchParams is unavailable during the prerender pass.
 	onMount(() => {
 		planId = $page.url.searchParams.get('plan') ?? 'full';
+		const target = new URL(CENTRAL_CHECKOUT);
+		target.searchParams.set('plan', chosen.id);
+		target.searchParams.set('source', 'linkedinpark');
+		target.searchParams.set('returnTo', `${location.origin}/app`);
+		checkoutHref = target.toString();
 	});
-
-	function activate(event: Event) {
-		event.preventDefault();
-		loading = true;
-		setTimeout(() => {
-			activatePlan(chosen.id);
-			notify(`${chosen.name} activated — ${price} for 14 days. Welcome to LinkedinPark.`);
-			goto('/app');
-		}, 900);
-	}
 </script>
 
 <svelte:head><title>Activate {chosen.name} · LinkedinPark</title></svelte:head>
@@ -39,20 +27,20 @@
 <div class="min-h-screen bg-canvas">
 	<header class="mx-auto flex h-[70px] max-w-[1100px] items-center justify-between px-5 md:px-8">
 		<a href="/"><Logo size={34} /></a>
-		<div class="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-faint">
-			<Icon name="lock" size={11} /> Secure checkout
+		<div class="hidden items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-faint sm:flex">
+			<Icon name="lock" size={11} /> E-WIN secure checkout
 		</div>
 	</header>
 
-	<main class="mx-auto grid max-w-[1100px] gap-6 px-5 pb-16 md:px-8 lg:grid-cols-[1.05fr_.95fr]">
-		<section class="order-2 lg:order-1">
+	<main class="mx-auto grid max-w-[1100px] grid-cols-1 gap-6 overflow-x-clip px-5 pb-16 md:px-8 lg:grid-cols-[1.05fr_.95fr]">
+		<section class="order-2 min-w-0 lg:order-1">
 			<div class="flex flex-wrap items-center gap-2">
 				<div class="font-mono text-[10px] uppercase tracking-[0.18em] text-mint">{chosen.name} · 14 days</div>
 				<a href="/#pricing" class="chip !py-0.5 text-[9.5px]">Change plan</a>
 			</div>
 			<h1 class="mt-3 text-[32px] font-semibold leading-[1.03] tracking-[-0.04em] md:text-[40px]">One workspace.<br />Every growth surface.</h1>
 			<p class="mt-3 max-w-md text-[13px] leading-relaxed text-muted">
-				Activate the full LinkedinPark system for 14 days. One {price} pass — every module, full access every day, and 3 LinkedIn posts per day.
+				Activate the full LinkedinPark system for 14 days. Payment, receipts and subscription records are handled by your central E-WIN Project account — LinkedinPark never sees or stores your card.
 			</p>
 
 			<div class="mt-6 grid gap-2 sm:grid-cols-2">
@@ -61,36 +49,35 @@
 				{/each}
 			</div>
 
-			<form class="card mt-8 space-y-4 p-5" onsubmit={activate}>
-				<div class="text-[13px] font-semibold">Workspace details</div>
-				<div class="grid gap-4 sm:grid-cols-2">
-					<label class="block"><span class="label">Company</span><input class="input" bind:value={company} /></label>
-					<label class="block"><span class="label">Your name</span><input class="input" bind:value={name} /></label>
+			<div class="card mt-8 p-5">
+				<div class="flex items-start gap-3">
+					<span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-mint/20 to-blue/10 text-mint"><Icon name="shieldCheck" size={18} /></span>
+					<div>
+						<div class="text-[13px] font-semibold">What happens next</div>
+						<ol class="mt-3 space-y-2 text-[11px] leading-relaxed text-muted">
+							<li class="flex gap-2"><span class="font-mono text-[9px] text-mint">01</span> Continue to E-WIN and sign in or create your central account.</li>
+							<li class="flex gap-2"><span class="font-mono text-[9px] text-mint">02</span> Pay {price} once for 14 days of full access. No auto-renewal.</li>
+							<li class="flex gap-2"><span class="font-mono text-[9px] text-mint">03</span> Return here and open the workspace linked to the same email.</li>
+						</ol>
+					</div>
 				</div>
-				<label class="block"><span class="label">Work email</span><input class="input" type="email" bind:value={email} /></label>
-				<div class="divider"></div>
-				<div class="flex items-center justify-between">
-					<div class="text-[13px] font-semibold">Payment</div>
-					<span class="chip !py-0.5 text-[9.5px]">Demo mode</span>
-				</div>
-				<label class="block"><span class="label">Card number</span><input class="input font-mono" bind:value={card} /></label>
-				<div class="grid grid-cols-2 gap-4">
-					<label class="block"><span class="label">Expiry</span><input class="input" value="11 / 28" /></label>
-					<label class="block"><span class="label">CVC</span><input class="input" value="424" /></label>
-				</div>
-				<button class="btn btn-primary btn-lg w-full" type="submit" disabled={loading}>
-					{#if loading}<Icon name="refresh" size={14} class="animate-spin" /> Activating…{:else}Activate {chosen.name} · {price} / 14 days <Icon name="lock" size={14} />{/if}
-				</button>
-				<p class="text-center text-[10px] leading-relaxed text-faint">
-					This environment simulates activation. No card is charged and no real payment data is stored.
+
+				<a href={checkoutHref} rel="external" class="btn btn-primary btn-lg mt-5 w-full">
+					Continue to secure checkout <Icon name="external" size={14} />
+				</a>
+				<a href="/login?next=%2Fapp" class="btn btn-secondary mt-2 w-full">I already paid — open my workspace</a>
+				<p class="mt-3 text-center text-[10px] leading-relaxed text-faint">
+					Checkout opens on ewinproject.org. Access activates when E-WIN confirms the pass against your account email.
 				</p>
-			</form>
+			</div>
+
+			<p class="mt-4 flex items-center justify-center gap-2 text-[10px] text-faint"><Icon name="lock" size={11} class="text-mint" /> Central billing · NGN · receipts from E-WIN</p>
 		</section>
 
-		<aside class="order-1 lg:order-2">
-			<div class="card-raised sticky top-6 overflow-hidden">
+		<aside class="order-1 min-w-0 lg:order-2">
+			<div class="card-raised sticky top-6 min-w-0 overflow-hidden">
 				<div class="border-b border-line bg-gradient-to-b from-mint/8 to-transparent p-5">
-					<div class="flex items-center justify-between">
+					<div class="flex flex-wrap items-center justify-between gap-2">
 						<span class="chip chip-mint">{chosen.name}</span>
 						<span class="font-mono text-[9px] uppercase tracking-wider text-faint">14 days</span>
 					</div>
@@ -102,20 +89,23 @@
 				</div>
 				<div class="p-5">
 					<div class="space-y-2.5 text-[12px]">
-						<div class="flex items-center justify-between"><span class="text-muted">{chosen.name} · 14 days</span><span>{price}.00</span></div>
-						<div class="flex items-center justify-between"><span class="text-muted">Seats ({chosen.seats})</span><span>Included</span></div>
-						<div class="flex items-center justify-between"><span class="text-muted">Onboarding</span><span>Included</span></div>
-						<div class="flex items-center justify-between"><span class="text-muted">VAT (7.5% where applicable)</span><span>₦0.00</span></div>
+						<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5"><span class="min-w-0 text-muted">{chosen.name} · 14 days</span><span class="shrink-0">{price}.00</span></div>
+						<div class="flex flex-wrap items-center justify-between gap-x-3"><span class="text-muted">Seats ({chosen.seats})</span><span>Included</span></div>
+						<div class="flex flex-wrap items-center justify-between gap-x-3"><span class="text-muted">Onboarding</span><span>Included</span></div>
+						<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5"><span class="text-muted">VAT (7.5% where applicable)</span><span class="text-right">Shown at checkout</span></div>
 					</div>
 					<div class="my-4 divider"></div>
-					<div class="flex items-center justify-between">
+					<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
 						<span class="text-[12.5px] font-semibold">Total due today</span>
 						<span class="stat-number text-[20px]">{price}.00</span>
 					</div>
+					<a href={checkoutHref} rel="external" class="btn btn-primary mt-4 w-full lg:hidden">
+						Continue to secure checkout <Icon name="external" size={13} />
+					</a>
 					<div class="mt-5 space-y-2.5 border-t border-line pt-4 text-[10.5px] text-faint">
-						<div class="flex items-center gap-2"><Icon name="shieldCheck" size={12} class="text-mint" /> SSO-ready workspace</div>
+						<div class="flex items-center gap-2"><Icon name="shieldCheck" size={12} class="text-mint" /> Central E-WIN identity and billing</div>
 						<div class="flex items-center gap-2"><Icon name="users" size={12} class="text-mint" /> {chosen.seats} seats, role-based access</div>
-						<div class="flex items-center gap-2"><Icon name="refresh" size={12} class="text-mint" /> Instant activation, no auto-renewal</div>
+						<div class="flex items-center gap-2"><Icon name="refresh" size={12} class="text-mint" /> No auto-renewal</div>
 					</div>
 				</div>
 			</div>

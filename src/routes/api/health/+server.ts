@@ -11,7 +11,7 @@ export const GET: RequestHandler = async () => {
 	return json({
 		service: 'linkedinpark',
 		status: 'ok',
-		version: '1.2.0',
+		version: '1.3.0',
 		time: new Date().toISOString(),
 		backend: {
 			convex: {

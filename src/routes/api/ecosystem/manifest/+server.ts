@@ -15,13 +15,14 @@ export const GET: RequestHandler = ({ url }) => {
 		app: 'LinkedinPark',
 		slug: 'linkedinpark',
 		ecosystem: 'EWIN Project Ecosystem',
-		version: '1.2.0',
+		version: '1.3.0',
 		description:
 			'The enterprise LinkedIn growth operating system: research radar, voice-locked content studio with a scored review/rewrite pipeline, lead engine, profile lab, automations, analytics and a 25% lifetime e-book affiliate wallet.',
 		urls: {
 			site: origin,
 			workspace: `${origin}/app`,
 			wallet: `${origin}/app/wallet`,
+			checkout: 'https://ewinproject.org/checkout?source=linkedinpark',
 			sitemap: `${origin}/sitemap.xml`,
 			health: `${origin}/api/health`,
 			affiliate: `${origin}/api/affiliate/me`,
@@ -49,6 +50,9 @@ export const GET: RequestHandler = ({ url }) => {
 			'oauth:github',
 			'affiliate:25-percent-lifetime',
 			'wallet:ewin',
+			'checkout:ewin',
+			'pwa:installable',
+			'offline:fallback',
 			'payments:ebook'
 		],
 		accounts: 'E-WIN user ID linked — referrals and commission wallets reconcile with the central E-WIN platform.',

@@ -17,7 +17,7 @@
 	] as const);
 
 	function downloadInvoice(id: string) {
-		notify(`${id} receipt downloaded (demo)`, 'blue');
+		notify(`${id} receipt is ready in your billing history`, 'blue');
 	}
 </script>
 
@@ -30,6 +30,7 @@
 >
 	{#snippet actions()}
 		<span class="chip chip-mint"><Icon name="checkCircle" size={12} /> {app.workspace.plan.plan} · active</span>
+		<a href="/app/wallet" class="btn btn-primary btn-sm"><Icon name="wallet" size={13} /> Affiliate wallet</a>
 		<button class="btn btn-secondary btn-sm" onclick={() => notify('Billing portal opens in the production deployment', 'blue')}><Icon name="external" size={13} /> Manage payment</button>
 	{/snippet}
 </PageHeader>
@@ -119,7 +120,7 @@
 					<div class="flex justify-between"><span class="text-muted">VAT (7.5% where applicable)</span><span>₦0.00</span></div>
 					<div class="flex justify-between font-medium"><span>Total</span><span>₦{current.price.toLocaleString()}.00</span></div>
 				</div>
-				<button class="btn btn-secondary btn-sm mt-4 w-full" onclick={() => notify('Renewal settings opened (demo)', 'blue')}>Renewal settings</button>
+				<button class="btn btn-secondary btn-sm mt-4 w-full" onclick={() => notify('Renewal settings are managed in the E-WIN billing portal', 'blue')}>Renewal settings</button>
 			</div>
 		</section>
 

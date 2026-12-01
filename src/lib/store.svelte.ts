@@ -1,5 +1,7 @@
 import { browser } from '$app/environment';
+import { goto } from '$app/navigation';
 import { planById, seedState } from '$lib/data/seed';
+import { createWorkspace } from '$lib/data/workspace';
 import { generatePost, recomputeProfile, scoreLead, uid } from '$lib/engine';
 import { pullWorkspaceState, pushWorkspaceState, registerEcosystemInstance, stateFingerprint, syncConfigured } from '$lib/sync';
 import type {
@@ -14,38 +16,48 @@ import type {
 	VoiceProfile
 } from '$lib/types';
 
-const KEY = 'linkedinpark.workspace.v1';
-const LEGACY_KEY = 'linkinpark.workspace.v1';
+const KEY_PREFIX = 'linkedinpark.workspace.v3:';
+const LEGACY_KEY = 'linkedinpark.workspace.v1';
+
+type SessionUser = {
+	id: string;
+	email: string;
+	name: string;
+	avatar?: string | null;
+	role: 'admin' | 'user';
+	provider: 'google' | 'github';
+};
 
 function clone<T>(value: T): T {
 	return structuredClone(value);
 }
 
-function load(): AppState {
-	if (!browser) return clone(seedState);
+function stateKey(userId: string): string {
+	return `${KEY_PREFIX}${userId}`;
+}
+
+function loadFor(user: SessionUser): AppState | null {
 	try {
-		let raw = localStorage.getItem(KEY);
-		const legacy = !raw ? localStorage.getItem(LEGACY_KEY) : null;
-		if (legacy) {
-			// carry over state saved under the pre-rename key
-			raw = legacy;
-			localStorage.setItem(KEY, legacy);
-			localStorage.removeItem(LEGACY_KEY);
-		}
-		if (!raw) return clone(seedState);
+		const raw = localStorage.getItem(stateKey(user.id));
+		if (!raw) return null;
 		const parsed = JSON.parse(raw) as AppState;
-		if (!parsed || parsed.version !== seedState.version) return clone(seedState);
-		return { ...clone(seedState), ...parsed };
+		if (!parsed || parsed.version !== seedState.version) return null;
+		if (parsed.workspace?.ownerId && parsed.workspace.ownerId !== user.id) return null;
+		return { ...createWorkspace(user), ...parsed, workspace: { ...createWorkspace(user).workspace, ...parsed.workspace } };
 	} catch {
-		return clone(seedState);
+		return null;
 	}
 }
 
-export const app = $state<AppState>(load());
+export const app = $state<AppState>(clone(seedState));
 
 export const ui = $state({
 	commandOpen: false,
 	sidebarOpen: false,
+	ready: false,
+	authenticated: false,
+	user: null as SessionUser | null,
+	admin: false,
 	toast: null as { message: string; tone: 'mint' | 'rose' | 'amber' | 'blue' } | null,
 	studioSeed: null as null | { topic: string; format?: PostFormat }
 });
@@ -73,58 +85,101 @@ export const studio = $state<{
 
 let hydrated = false;
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
-// Fingerprint of the last snapshot handed to the backend. Every persist() call
-// recomputes it; a push is only scheduled when the fingerprint differs, so
-// unchanged state never generates a Convex write or its read traffic.
+// Fingerprint of the last snapshot accepted by R2. A failed write leaves the
+// gate open, so a transient error can never suppress later real changes.
 let lastPushedFingerprint = '';
 
-export function hydrate(): void {
-	if (!browser || hydrated) return;
-	Object.assign(app, load());
-	hydrated = true;
+async function readSession(): Promise<SessionUser | null> {
+	try {
+		const response = await fetch('/api/auth/session', {
+			headers: { accept: 'application/json' },
+			credentials: 'same-origin'
+		});
+		if (!response.ok) return null;
+		const data = (await response.json()) as { user?: SessionUser | null; admin?: boolean };
+		ui.admin = Boolean(data.admin);
+		return data.user ?? null;
+	} catch {
+		return null;
+	}
+}
 
-	// Live sync: when Convex is configured, a newer stored snapshot replaces
-	// the local (mock) state automatically; otherwise the seed remains.
-	if (!syncConfigured()) return;
-	void (async () => {
-		try {
-			const remote = await pullWorkspaceState();
-				if (remote.available && remote.state && typeof remote.state === 'object') {
-				const remoteVersion = (remote.state as { version?: number }).version;
-				if (remoteVersion === seedState.version) {
-					Object.assign(app, remote.state);
-					lastPushedFingerprint = stateFingerprint(remote.state);
-					notify('Workspace synced from the live backend', 'blue');
-				}
+export async function hydrate(): Promise<void> {
+	if (!browser || hydrated) return;
+	hydrated = true;
+	const path = location.pathname;
+	try {
+		const user = await readSession();
+		if (!user) {
+			ui.ready = true;
+			if (path.startsWith('/app') || path.startsWith('/onboarding') || path.startsWith('/admin')) {
+				goto('/login?next=' + encodeURIComponent(path), { replaceState: true });
 			}
-			await registerEcosystemInstance(location.origin, '1.0.0');
-		} catch {
-			// offline or unreachable; local state stays
+			return;
 		}
-	})();
+
+		ui.authenticated = true;
+		ui.user = user;
+		app.user = {
+			...app.user,
+			name: user.name,
+			email: user.email,
+			role: user.role === 'admin' ? 'Super admin' : 'Owner',
+			initials: user.name.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join(''),
+			hue: user.email.split('').reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) % 360, 0)
+		};
+
+		const local = loadFor(user);
+		Object.assign(app, local ?? createWorkspace(user));
+		localStorage.removeItem(LEGACY_KEY);
+
+		const remote = await pullWorkspaceState();
+		if (remote.available && remote.state && typeof remote.state === 'object') {
+			const remoteState = remote.state as AppState;
+			if (remoteState.version === seedState.version) {
+				Object.assign(app, remoteState);
+				lastPushedFingerprint = stateFingerprint(remoteState);
+			}
+		}
+
+		// The session is authoritative even if an old snapshot carried a
+		// different owner (for example after a browser cache migration).
+		app.user = {
+			...app.user,
+			name: user.name,
+			email: user.email,
+			role: user.role === 'admin' ? 'Super admin' : app.user.role || 'Owner'
+		};
+		app.workspace.ownerId = user.id;
+
+		if (!app.onboarded && path.startsWith('/app')) {
+			ui.ready = true;
+			goto('/onboarding', { replaceState: true });
+			return;
+		}
+		ui.ready = true;
+		void registerEcosystemInstance(location.origin, '1.0.0');
+	} catch (error) {
+		ui.ready = true;
+		console.warn('[session] hydration failed', String(error).slice(0, 120));
+	}
 }
 
 export function persist(): void {
-	if (!browser) return;
+	if (!browser || !ui.user) return;
 	try {
 		const snapshot = $state.snapshot(app);
 		const json = JSON.stringify(snapshot);
-		localStorage.setItem(KEY, json);
+		localStorage.setItem(stateKey(ui.user.id), json);
 		if (syncConfigured()) {
-			// Convex write gating: only schedule a push when the snapshot actually
-			// differs from the last one pushed. Rapid same-value writes collapse
-			// into zero backend traffic.
 			const fingerprint = stateFingerprint(snapshot);
 			if (fingerprint === lastPushedFingerprint) return;
 			if (pushTimer) clearTimeout(pushTimer);
 			pushTimer = setTimeout(async () => {
-				// Record the fingerprint only after a transport accepted the
-				// snapshot — a failed push must leave the gate open, otherwise a
-				// poisoned fingerprint would suppress all later real changes.
 				if (await pushWorkspaceState(app, app.user.email)) {
 					lastPushedFingerprint = stateFingerprint(app);
 				}
-			}, 1200);
+			}, 900);
 		}
 	} catch {
 		// Storage can be unavailable in private mode; the session still works.
@@ -141,9 +196,12 @@ export function notify(message: string, tone: 'mint' | 'rose' | 'amber' | 'blue'
 }
 
 export function resetWorkspace(): void {
-	Object.assign(app, clone(seedState));
+	if (!ui.user) return;
+	Object.assign(app, createWorkspace(ui.user));
+	app.onboarded = false;
 	persist();
-	notify('Demo workspace restored');
+	notify('Workspace reset — reconfigure your framework', 'blue');
+	void goto('/onboarding');
 }
 
 export function activatePlan(planId: string = 'full'): void {
@@ -246,7 +304,7 @@ export type LinkedInPushResult = {
 	needsConnect?: boolean;
 	permalink?: string | null;
 	postUrn?: string | null;
-	quota?: { used: number; limit: number; remaining: number };
+	quota?: { used: number; limit: number; remaining: number; unlimited?: boolean };
 };
 
 /** Publish to the selected LinkedIn Company Page through Composio. */

@@ -31,7 +31,7 @@
 
 	const faqs = [
 		{ q: 'What do the two plans cost?', a: 'Full Access is ₦5,000 for 14 days with three seats. Standard is ₦10,000 for 14 days with ten seats, priority routing and guided Company Page onboarding. Both plans include every module and both are limited to 3 LinkedIn posts per day. The pass is a workspace, not a ₦2,900 content scheduler: it covers every module for the full 14 days — agent runs, research credits, LinkedIn publishing, lead intelligence, profile optimisation, automations and priority support — and it replaces four to six separate tools and the manual work between them.' },
-		{ q: 'Do I need API keys to try it?', a: 'No. The demo workspace ships with a complete seeded company, twelve agents and a deterministic generation engine. Agent runs, scoring, research and lead qualification all work without a provider key. Connecting your own models is optional.' },
+		{ q: 'Do I need API keys to try it?', a: 'No. Your workspace starts with a clean, owner-scoped set of templates, twelve agents and a deterministic generation engine. Agent runs, scoring, research and lead qualification work without a provider key. Connecting your own models and LinkedIn Company Page is optional.' },
 		{ q: 'Does it post to LinkedIn for me?', a: 'The workspace prepares, scores and schedules content. Publishing is a deliberate human gate: you approve the copy, then publish via the connected LinkedIn integration or copy the final post. Automations can draft and route, never publish without approval by default.' },
 		{ q: 'How is this different from a content calendar?', a: 'A calendar manages output. LinkedinPark manages the system that produces output: evidence, voice, research, scoring, profile conversion, lead qualification and the learning loop after publishing.' },
 		{ q: 'Can my team use it together?', a: 'Yes. Full Access includes three seats with Owner, Admin, Editor and Analyst roles, shared evidence, review queues, audit history and workspace-level guardrails.' }
@@ -59,7 +59,7 @@
 		</nav>
 		<div class="flex items-center gap-2">
 			<ThemeToggle />
-			<a href="/login?demo=1" class="btn btn-ghost btn-sm hidden sm:inline-flex">Sign in</a>
+			<a href="/login" class="btn btn-ghost btn-sm hidden sm:inline-flex">Sign in</a>
 			<a href="/checkout" class="btn btn-primary btn-sm">Get access <Icon name="arrowRight" size={13} /></a>
 		</div>
 	</header>
@@ -78,7 +78,7 @@
 				LinkedinPark unifies research, voice-locked writing, a reviewer-rewrite loop, profile conversion, lead scoring and governed automations in one enterprise workspace.
 			</p>
 			<div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-				<a href="/login?demo=1" class="btn btn-primary btn-lg w-full sm:w-auto">
+				<a href="/login" class="btn btn-primary btn-lg w-full sm:w-auto">
 					<Icon name="play" size={14} /> Enter the live workspace
 				</a>
 				<a href="#system" class="btn btn-secondary btn-lg w-full sm:w-auto">
@@ -86,7 +86,7 @@
 				</a>
 			</div>
 			<div class="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 font-mono text-[9.5px] uppercase tracking-[0.12em] text-faint">
-				<span class="flex items-center gap-1.5"><Icon name="check" size={11} class="text-mint" /> No credit card in demo</span>
+				<span class="flex items-center gap-1.5"><Icon name="check" size={11} class="text-mint" /> Google or GitHub sign-in</span>
 				<span class="flex items-center gap-1.5"><Icon name="check" size={11} class="text-mint" /> 12 agents included</span>
 				<span class="flex items-center gap-1.5"><Icon name="check" size={11} class="text-mint" /> Passes from ₦5,000</span>
 			</div>
@@ -356,6 +356,18 @@
 		<p class="relative mt-5 text-center text-[10px] text-faint">Instant activation in this environment. No card is charged. Both plans are one-time 14-day passes — renew manually when you need another two weeks.</p>
 	</section>
 
+	<section class="relative mx-auto max-w-[1240px] px-5 pb-4 md:px-8">
+		<div class="relative overflow-hidden rounded-2xl border border-mint/25 bg-gradient-to-br from-mint/10 via-panel to-blue/5 p-6 md:flex md:items-center md:justify-between md:gap-8 md:p-8">
+			<div class="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-mint/15 blur-3xl"></div>
+			<div class="relative">
+				<div class="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-mint"><Icon name="wallet" size={13} /> Partner programme</div>
+				<h2 class="mt-2 text-[24px] font-semibold leading-tight tracking-[-0.035em] md:text-[30px]">Earn 25% for life from every e-book sale.</h2>
+				<p class="mt-2 max-w-2xl text-[12px] leading-relaxed text-muted">Share your link. Every creator who joins is tracked to your central E-WIN user ID, and 25% of each successful e-book payment is credited automatically to your wallet — for as long as they sell.</p>
+			</div>
+			<a href="/app/wallet" class="btn btn-primary relative mt-4 shrink-0 md:mt-0">Open affiliate wallet <Icon name="arrowRight" size={14} /></a>
+		</div>
+	</section>
+
 	<section id="faq" class="border-t border-line bg-canvas-2/50">
 		<div class="mx-auto max-w-[900px] px-5 py-16 md:px-8 md:py-20">
 			<div class="mb-8 flex items-end justify-between">
@@ -363,7 +375,7 @@
 					<div class="font-mono text-[10px] uppercase tracking-[0.18em] text-mint">Questions</div>
 					<h2 class="mt-2 text-[28px] font-semibold tracking-[-0.03em]">Before you activate.</h2>
 				</div>
-				<a href="/login?demo=1" class="btn btn-ghost btn-sm hidden sm:inline-flex">Try the demo <Icon name="arrowUpRight" size={13} /></a>
+				<a href="/login" class="btn btn-ghost btn-sm hidden sm:inline-flex">Sign in <Icon name="arrowUpRight" size={13} /></a>
 			</div>
 			<div class="divide-y divide-line border-y border-line">
 				{#each faqs as faq, index}
@@ -387,9 +399,9 @@
 				<h2 class="mx-auto mt-6 max-w-2xl text-[30px] font-semibold leading-[1.05] tracking-[-0.04em] md:text-[40px]">
 					Build the system that makes LinkedIn inevitable.
 				</h2>
-				<p class="mx-auto mt-4 max-w-lg text-[13px] leading-relaxed text-muted">Open the demo workspace, run a full pipeline and see the difference between generated content and governed content.</p>
+				<p class="mx-auto mt-4 max-w-lg text-[13px] leading-relaxed text-muted">Sign in, configure your framework and turn governed content into a repeatable growth engine.</p>
 				<div class="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
-					<a href="/login?demo=1" class="btn btn-primary btn-lg">Open the workspace <Icon name="arrowRight" size={14} /></a>
+					<a href="/login" class="btn btn-primary btn-lg">Open the workspace <Icon name="arrowRight" size={14} /></a>
 					<a href="/checkout?plan=standard" class="btn btn-secondary btn-lg">Activate Standard · ₦10,000 / 14 days</a>
 				</div>
 			</div>

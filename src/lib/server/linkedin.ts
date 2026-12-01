@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { serverEnv } from '$lib/server/env';
 import { deleteKey, getJson, listKeys, putJson } from '$lib/server/r2';
-import { actorSlug, type Actor } from '$lib/server/auth';
+import { actorSlug, isAdminActor, type Actor } from '$lib/server/auth';
 import { ComposioError, listLinkedInAccounts, proxyLinkedIn, revokeAccount } from '$lib/server/composio';
 import {
 	LINKEDIN_DAILY_LIMIT,
@@ -94,6 +94,8 @@ export type QuotaState = {
 	limit: number;
 	used: number;
 	remaining: number;
+	/** Super-admin accounts publish without the rolling 3-post cap. */
+	unlimited?: boolean;
 	windowMs: number;
 	windowEndsAt: number | null;
 };
@@ -169,7 +171,8 @@ export async function registerActor(platform: App.Platform | undefined, actor: A
 		userId: actor.userId,
 		email: actor.email,
 		name: actor.name,
-		demo: actor.demo,
+		avatar: actor.avatar,
+		role: actor.role,
 		updatedAt: Date.now()
 	});
 }
@@ -177,7 +180,14 @@ export async function registerActor(platform: App.Platform | undefined, actor: A
 export async function listActors(platform: App.Platform | undefined): Promise<Actor[]> {
 	const keys = await listKeys(platform, `${root('')}actors/`);
 	const records = await Promise.all(keys.map((key) => getJson<Actor & { updatedAt: number }>(platform, key)));
-	return records.filter((record): record is Actor & { updatedAt: number } => record !== null && Boolean(record.userId));
+	return records
+		.filter((record): record is Actor & { updatedAt: number } => record !== null && Boolean(record.userId))
+		.map((record) => ({
+			...record,
+			key: record.key || `user:${record.userId}`,
+			role: record.role || (record.email && record.email === serverEnv.superAdminEmail ? 'admin' : 'user'),
+			avatar: record.avatar ?? null
+		}));
 }
 
 export function defaultState(): ActorState {
@@ -309,10 +319,12 @@ async function usageTimestamps(platform: App.Platform | undefined, actor: Actor,
 export async function getQuota(platform: App.Platform | undefined, actor: Actor, now = Date.now()): Promise<QuotaState> {
 	const timestamps = await usageTimestamps(platform, actor, now);
 	const used = countInQuotaWindow(timestamps, now);
+	const unlimited = isAdminActor(actor);
 	return {
 		limit: LINKEDIN_QUOTA_LIMIT,
 		used,
-		remaining: Math.max(0, LINKEDIN_QUOTA_LIMIT - used),
+		remaining: unlimited ? LINKEDIN_QUOTA_LIMIT : Math.max(0, LINKEDIN_QUOTA_LIMIT - used),
+		unlimited,
 		windowMs: LINKEDIN_QUOTA_WINDOW_MS,
 		windowEndsAt: nextQuotaResetAt(timestamps, now)
 	};
@@ -339,6 +351,10 @@ export async function reserveQuota(
 	publicationId: string,
 	now = Date.now()
 ): Promise<{ created: boolean; quota: QuotaState }> {
+	// The super admin is explicitly exempt from the customer quota. Enforcement
+	// is keyed to the signed role on the actor, never to UI state or email text.
+	if (isAdminActor(actor)) return { created: false, quota: await getQuota(platform, actor, now) };
+
 	const key = usageKey(actorSlug(actor), publicationId);
 	const existing = await getJson<UsageRecord>(platform, key);
 	if (!existing) {

@@ -128,6 +128,7 @@
 	function quotaPercent(): number {
 		const quota = linkedin?.quota;
 		if (!quota || !quota.limit) return 0;
+		if (quota.unlimited) return 0;
 		return Math.min(100, Math.round((quota.used / quota.limit) * 100));
 	}
 
@@ -320,14 +321,18 @@
 					<div class="rounded-lg border border-line bg-panel-2/50 p-3">
 						<div class="flex items-center justify-between gap-3">
 							<span class="text-[10px] font-medium">Publishing limit</span>
-							<span class="font-mono text-[10px] text-muted">{linkedin.quota.used}/{linkedin.quota.limit} used</span>
+							<span class="font-mono text-[10px] text-muted">{linkedin.quota.unlimited ? 'Unlimited' : `${linkedin.quota.used}/${linkedin.quota.limit} used`}</span>
 						</div>
 						<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10">
 							<div class="h-full rounded-full bg-mint transition-all" style="width:{quotaPercent()}%"></div>
 						</div>
 						<div class="mt-1.5 text-[8.5px] leading-relaxed text-faint">
-							{linkedin.quota.remaining} of {linkedin.quota.limit} posts remaining in the rolling 24-hour window.
-							{#if linkedin.quota.windowEndsAt}Next slot opens {formatWhen(linkedin.quota.windowEndsAt)}.{/if}
+							{#if linkedin.quota.unlimited}
+								Super-admin account: publishing is not limited by the customer 3-post cap.
+							{:else}
+								{linkedin.quota.remaining} of {linkedin.quota.limit} posts remaining in the rolling 24-hour window.
+								{#if linkedin.quota.windowEndsAt}Next slot opens {formatWhen(linkedin.quota.windowEndsAt)}.{/if}
+							{/if}
 						</div>
 					</div>
 
@@ -415,10 +420,10 @@
 			</div>
 			<div class="my-3 divider"></div>
 			<div class="flex items-center justify-between text-[10.5px]">
-				<span class="text-muted">Demo workspace</span>
+				<span class="text-muted">Reset workspace</span>
 				<span class="font-mono text-[9px] text-faint">v1 · seeded</span>
 			</div>
-			<button class="btn btn-danger btn-sm mt-3 w-full" onclick={() => resetWorkspace()}><Icon name="refresh" size={12} /> Reset demo workspace</button>
+			<button class="btn btn-danger btn-sm mt-3 w-full" onclick={() => resetWorkspace()}><Icon name="refresh" size={12} /> Reset my workspace</button>
 			<p class="mt-2 text-center text-[8.5px] leading-relaxed text-faint">Restores the seeded Fieldnote Studio state. Your edits are lost.</p>
 		</section>
 

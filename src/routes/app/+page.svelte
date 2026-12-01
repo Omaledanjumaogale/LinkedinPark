@@ -14,7 +14,7 @@
 	const visible = $derived(series.slice(-12));
 	const w = 720;
 	const h = 210;
-	const max = $derived(Math.max(...visible.map((p) => p.impressions)) * 1.08);
+	const max = $derived(Math.max(1, ...visible.map((p) => p.impressions)) * 1.08);
 	const points = $derived(
 		visible.map((point, index) => ({
 			x: (index / Math.max(1, visible.length - 1)) * w,
@@ -32,7 +32,31 @@
 			.slice(0, 4)
 	);
 	const hotLeads = $derived([...app.leads].filter((l) => l.tier === 1).slice(0, 3));
+	const published = $derived(app.posts.filter((p) => p.status === 'Published'));
 	const weekly = $derived(Math.round((app.posts.filter((p) => p.status === 'Published').length / 3) * 10) / 10);
+	const totalReach = $derived(published.reduce((sum, post) => sum + (post.stats?.impressions ?? 0), 0));
+	const totalEngagement = $derived(published.reduce((sum, post) => sum + (post.stats?.reactions ?? 0) + (post.stats?.comments ?? 0) + (post.stats?.reposts ?? 0), 0));
+	const engagementRate = $derived(totalReach > 0 ? `${((totalEngagement / totalReach) * 100).toFixed(1)}%` : '—');
+	const medianScore = $derived.by(() => {
+		if (!app.posts.length) return 0;
+		const sorted = [...app.posts].map((post) => post.score).sort((a, b) => a - b);
+		const mid = Math.floor(sorted.length / 2);
+		return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+	});
+	const stageCopy = $derived(
+		published.length === 0
+			? 'Your workspace is ready. Configure your framework, connect LinkedIn and publish your first post.'
+			: String(published.length) + ' published · ' + compact(totalReach) + ' impressions · ' + hotLeads.length + ' Tier 1 leads waiting.'
+	);
+	const weeklyGoal = $derived(Math.max(3, app.voice.cadence.length));
+	const focusTasks = $derived.by(() => {
+		const tasks = [];
+		if (queue[0]) tasks.push({ icon: 'studio', title: 'Finish "' + queue[0].title + '"', detail: 'Score ' + queue[0].score + ' · ' + queue[0].status, action: 'Open draft', href: '/app/library', tone: 'amber' });
+		if (hotLeads[0]) tasks.push({ icon: 'leads', title: 'Reply to ' + hotLeads[0].name, detail: 'Tier ' + hotLeads[0].tier + ' · ' + hotLeads[0].company, action: 'Open lead', href: '/app/leads', tone: 'mint' });
+		if (app.ideas[0]) tasks.push({ icon: 'spark', title: 'Draft "' + app.ideas[0].title + '"', detail: 'Shortlisted idea from your radar', action: 'Open studio', href: '/app/studio', tone: 'blue' });
+		if (!tasks.length) tasks.push({ icon: 'studio', title: 'Create your first post', detail: 'Use the studio to turn your positioning into a LinkedIn draft.', action: 'Open studio', href: '/app/studio', tone: 'mint' });
+		return tasks;
+	});
 
 	let ideaOpen = $state(false);
 	let ideaTitle = $state('');
@@ -58,19 +82,22 @@
 <PageHeader
 	eyebrow="Command center"
 	title="Good morning, {app.user.name.split(' ')[0]}."
-	description="Your growth system is compounding. One draft is ready for review, three Tier 1 leads need a reply and the radar found six new signals overnight."
+	description={stageCopy}
 >
 	{#snippet actions()}
+		{#if ui.admin}
+			<a href="/admin" class="btn btn-secondary btn-sm"><Icon name="shield" size={13} /> Admin console</a>
+		{/if}
 		<button class="btn btn-secondary btn-sm" onclick={() => (ideaOpen = true)}><Icon name="plus" size={13} /> Capture idea</button>
 		<button class="btn btn-primary btn-sm" onclick={() => goto('/app/studio')}><Icon name="spark" size={13} /> Open studio</button>
 	{/snippet}
 </PageHeader>
 
 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-	<MetricCard label="Reach · 30 days" value={compact(series.slice(-4).reduce((sum, p) => sum + p.impressions, 0))} delta="22.4%" note="vs. previous 30 days" icon="eye" accent="mint" values={series.map((p) => p.impressions)} />
-	<MetricCard label="Qualified leads" value={String(app.leads.filter((l) => l.tier <= 2).length)} delta="18.2%" note="84 in the last 90 days" icon="leads" accent="blue" values={series.map((p) => p.leads + 20)} />
-	<MetricCard label="Median post score" value="92" delta="6 pts" note="Across 28 published posts" icon="target" accent="lime" values={[72, 76, 74, 80, 83, 81, 86, 88, 90, 89, 92, 92]} />
-	<MetricCard label="Pipeline influenced" value="₦1.9bn" delta="31.0%" note="27 open opportunities" icon="chart" accent="amber" values={[20, 30, 28, 42, 38, 55, 51, 62, 70, 68, 84, 92]} />
+	<MetricCard label="Reach · published" value={compact(totalReach)} note={published.length ? `Across ${published.length} published posts` : 'Publish to start measuring'} icon="eye" accent="mint" values={series.map((p) => p.impressions)} />
+	<MetricCard label="Qualified leads" value={String(app.leads.filter((l) => l.tier <= 2).length)} note={app.leads.length ? `${app.leads.length} tracked in this workspace` : 'Add or import leads'} icon="leads" accent="blue" values={series.map((p) => p.leads)} />
+	<MetricCard label="Median post score" value={medianScore ? String(medianScore) : '—'} note={app.posts.length ? `Across ${app.posts.length} drafts and posts` : 'No posts scored yet'} icon="target" accent="lime" values={app.posts.slice(-12).map((p) => p.score)} />
+	<MetricCard label="Engagement rate" value={engagementRate} note={published.length ? `${compact(totalEngagement)} interactions` : 'Available after first publish'} icon="chart" accent="amber" values={series.map((p) => p.engagement)} />
 </div>
 
 <div class="mt-3 grid gap-3 xl:grid-cols-[1.55fr_1fr]">
@@ -94,7 +121,7 @@
 			<div class="flex items-baseline gap-2 px-1">
 				<span class="stat-number text-[30px]">{compact(visible.reduce((sum, p) => sum + p.impressions, 0))}</span>
 				<span class="text-[11px] text-muted">total impressions</span>
-				<span class="chip chip-mint !py-0.5 text-[9.5px]">↑ 22.4%</span>
+				<span class="chip chip-mint !py-0.5 text-[9.5px]">{published.length ? 'live' : 'awaiting first post'}</span>
 			</div>
 			<svg viewBox={`0 0 ${w} ${h}`} class="mt-2 w-full" preserveAspectRatio="none" role="img" aria-label="Impressions trend">
 				<defs>
@@ -119,7 +146,7 @@
 			</svg>
 		</div>
 		<div class="grid grid-cols-3 divide-x divide-line border-t border-line">
-			{#each [['Engagement rate', '5.4%', '+0.8 pts'], ['Profile views', '4,820', '+18%'], ['Avg. time to draft', '11 min', '−6 min']] as [label, value, delta]}
+			{#each [['Engagement rate', engagementRate, published.length ? 'live' : 'not yet'], ['Posts published', String(published.length), String(app.posts.length) + ' total'], ['Drafts in flight', String(queue.length), 'needs action']] as [label, value, delta]}
 				<div class="px-4 py-3">
 					<div class="font-mono text-[8.5px] uppercase tracking-[0.12em] text-faint">{label}</div>
 					<div class="mt-1 flex items-baseline gap-1.5">
@@ -135,12 +162,12 @@
 		<div class="flex items-center justify-between border-b border-line px-5 py-4">
 			<div>
 				<div class="text-[13px] font-semibold">Today's focus</div>
-				<div class="mt-0.5 text-[10.5px] text-faint">Three moves that matter today</div>
+				<div class="mt-0.5 text-[10.5px] text-faint">The next moves that matter</div>
 			</div>
-			<span class="chip chip-mint !py-0.5 text-[9px]">On track</span>
+			<span class="chip chip-mint !py-0.5 text-[9px]">{focusTasks.length} moves</span>
 		</div>
 		<div class="flex-1 space-y-2 p-3">
-			{#each [{ icon: 'studio', title: 'Finish the positioning draft', detail: 'Reviewer score 83 · needs a sharper close', action: 'Open draft', href: '/app/library', tone: 'amber' }, { icon: 'leads', title: 'Reply to Elena Vasquez', detail: 'Tier 1 · asked for the interview script', action: 'Open lead', href: '/app/leads', tone: 'mint' }, { icon: 'calendar', title: 'Approve Tuesday’s post', detail: 'Positioning is a decision · 08:15', action: 'Review', href: '/app/calendar', tone: 'blue' }] as task}
+			{#each focusTasks as task}
 				<a href={task.href} class="group flex items-start gap-3 rounded-xl border border-line bg-panel-2/40 p-3 transition hover:border-line-strong hover:bg-panel-2">
 					<span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-{task.tone}/10 text-{task.tone}"><Icon name={task.icon} size={15} /></span>
 					<div class="min-w-0 flex-1">
@@ -154,10 +181,10 @@
 		<div class="border-t border-line p-4">
 			<div class="flex items-center justify-between">
 				<span class="text-[11px] text-muted">Weekly publishing goal</span>
-				<span class="font-mono text-[9.5px] text-ink">{weekly} / 3</span>
+				<span class="font-mono text-[9.5px] text-ink">{weekly} / {weeklyGoal}</span>
 			</div>
 			<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/8">
-				<div class="h-full rounded-full bg-gradient-to-r from-mint to-lime" style={`width:${Math.min(100, (weekly / 3) * 100)}%`}></div>
+				<div class="h-full rounded-full bg-gradient-to-r from-mint to-lime" style={`width:${Math.min(100, (weekly / weeklyGoal) * 100)}%`}></div>
 			</div>
 		</div>
 	</section>
@@ -185,6 +212,11 @@
 					<span class={['chip !py-0.5 text-[9px]', post.status === 'Scheduled' ? 'chip-blue' : post.status === 'In review' ? 'chip-amber' : '']}>{post.status}</span>
 					<span class="stat-number w-7 text-right text-[15px] text-mint">{post.score}</span>
 				</a>
+			{:else}
+				<div class="px-4 py-8 text-center">
+					<p class="text-[11.5px] font-medium text-ink">Your queue is empty</p>
+					<p class="mt-1 text-[10.5px] text-faint">Draft a post and it will appear here for review.</p>
+				</div>
 			{/each}
 		</div>
 		<div class="border-t border-line px-4 py-2.5">
@@ -216,10 +248,15 @@
 						<div class="text-[9px] text-faint">{lead.lastTouch}</div>
 					</div>
 				</a>
+			{:else}
+				<div class="px-4 py-8 text-center">
+					<p class="text-[11.5px] font-medium text-ink">No Tier 1 signals yet</p>
+					<p class="mt-1 text-[10.5px] text-faint">Publish and engage — scored leads will appear here.</p>
+				</div>
 			{/each}
 		</div>
 		<div class="border-t border-line px-4 py-2.5">
-			<a href="/app/leads" class="flex items-center justify-between text-[10.5px] text-muted hover:text-ink"><span>27 leads need a next step this week</span><Icon name="arrowRight" size={12} /></a>
+			<a href="/app/leads" class="flex items-center justify-between text-[10.5px] text-muted hover:text-ink"><span>{app.leads.length ? app.leads.length + ' leads in the engine' : 'Add your first lead source'}</span><Icon name="arrowRight" size={12} /></a>
 		</div>
 	</section>
 </div>

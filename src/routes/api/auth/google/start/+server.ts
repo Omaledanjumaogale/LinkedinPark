@@ -12,6 +12,16 @@ export const GET: RequestHandler = ({ url, cookies }) => {
 	}
 
 	const state = crypto.randomUUID();
+	const ref = (url.searchParams.get('ref') ?? '').trim().toUpperCase().slice(0, 40);
+	if (ref) {
+		cookies.set('lp_ref', ref, {
+			httpOnly: true,
+			sameSite: 'lax',
+			secure: true,
+			path: '/',
+			maxAge: 60 * 60 * 24 * 30
+		});
+	}
 	cookies.set('lp_oauth_state', state, {
 		httpOnly: true,
 		sameSite: 'lax',

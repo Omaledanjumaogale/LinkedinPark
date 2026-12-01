@@ -1,7 +1,8 @@
 name: LinkedinPark dispatch
 
 # Cloudflare Pages has no Cron Triggers. This scheduler drains the durable
-# LinkedIn outbox and retries the Convex mirror every five minutes.
+# LinkedIn outbox, retries the Convex mirror and retries pending 25% affiliate
+# wallet credits every five minutes.
 on:
   schedule:
     - cron: '*/5 * * * *'

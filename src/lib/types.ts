@@ -25,6 +25,7 @@ export type Member = {
 export type Workspace = {
 	name: string;
 	slug: string;
+	ownerId?: string;
 	logo: string;
 	seats: number;
 	seatsUsed: number;
@@ -260,6 +261,9 @@ export type Framework = {
 
 export type AppState = {
 	version: number;
+	/** True only after the signed-in owner has completed framework setup. */
+	onboarded?: boolean;
+	frameworkConfiguredAt?: string | null;
 	workspace: Workspace;
 	user: User;
 	posts: Post[];

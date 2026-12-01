@@ -11,7 +11,7 @@ export const GET: RequestHandler = async () => {
 	return json({
 		service: 'linkedinpark',
 		status: 'ok',
-		version: '1.1.0',
+		version: '1.2.0',
 		time: new Date().toISOString(),
 		backend: {
 			convex: {
@@ -36,6 +36,12 @@ export const GET: RequestHandler = async () => {
 				apiVersion: serverEnv.linkedinApiVersion
 			},
 			adminConsole: Boolean(serverEnv.superAdminEmail && serverEnv.superAdminPassword),
+			affiliate: {
+				commissionPercent: serverEnv.affiliateCommissionPercent,
+				identityResolver: Boolean(serverEnv.ewinIdentityUrl),
+				centralWallet: Boolean(serverEnv.ewinWalletCreditUrl),
+				paymentWebhook: Boolean(serverEnv.ebookPaymentSecret)
+			},
 			ecosystem: {
 				name: 'EWIN Project Ecosystem',
 				hub: serverEnv.ewinHubUrl,

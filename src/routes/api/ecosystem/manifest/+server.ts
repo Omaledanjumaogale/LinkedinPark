@@ -15,21 +15,26 @@ export const GET: RequestHandler = ({ url }) => {
 		app: 'LinkedinPark',
 		slug: 'linkedinpark',
 		ecosystem: 'EWIN Project Ecosystem',
-		version: '1.1.0',
+		version: '1.2.0',
 		description:
-			'The enterprise LinkedIn growth operating system: research radar, voice-locked content studio with a scored review/rewrite pipeline, lead engine, profile lab, automations and analytics.',
+			'The enterprise LinkedIn growth operating system: research radar, voice-locked content studio with a scored review/rewrite pipeline, lead engine, profile lab, automations, analytics and a 25% lifetime e-book affiliate wallet.',
 		urls: {
 			site: origin,
 			workspace: `${origin}/app`,
+			wallet: `${origin}/app/wallet`,
 			sitemap: `${origin}/sitemap.xml`,
-			health: `${origin}/api/health`
+			health: `${origin}/api/health`,
+			affiliate: `${origin}/api/affiliate/me`,
+			paymentWebhook: `${origin}/api/payments/ebook/complete`
 		},
 		stack: {
 			framework: 'SvelteKit 2 + Svelte 5',
 			design: 'Tailwind CSS 4',
-			database: 'Convex',
+			database: 'Cloudflare R2 (authoritative) + Convex mirror',
 			hosting: 'Cloudflare Pages',
-			ai: 'AGNES AI (OpenAI-compatible)'
+			ai: 'AGNES AI (OpenAI-compatible)',
+			identity: 'E-WIN central user ID with deterministic local fallback',
+			wallet: 'E-WIN central wallet with durable retry outbox'
 		},
 		capabilities: [
 			'content',
@@ -41,9 +46,12 @@ export const GET: RequestHandler = ({ url }) => {
 			'ai',
 			'billing',
 			'oauth:google',
-			'oauth:github'
+			'oauth:github',
+			'affiliate:25-percent-lifetime',
+			'wallet:ewin',
+			'payments:ebook'
 		],
-		accounts: 'Independent — LinkedInPark retains its own sign-in and workspace state.',
+		accounts: 'E-WIN user ID linked — referrals and commission wallets reconcile with the central E-WIN platform.',
 		plan: { name: 'Full Access', price: 5000, currency: 'NGN', interval: '14 days', seats: 3 }
 	});
 };

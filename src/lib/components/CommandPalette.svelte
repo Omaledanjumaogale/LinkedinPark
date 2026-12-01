@@ -16,6 +16,7 @@
 		{ label: 'Automations', href: '/app/automations', icon: 'workflow', group: 'Navigate' },
 		{ label: 'Analytics', href: '/app/analytics', icon: 'chart', group: 'Navigate' },
 		{ label: 'Frameworks', href: '/app/frameworks', icon: 'frameworks', group: 'Navigate' },
+		{ label: 'Affiliate Wallet', href: '/app/wallet', icon: 'wallet', group: 'Navigate' },
 		{ label: 'Billing', href: '/app/billing', icon: 'billing', group: 'Navigate' },
 		{ label: 'Settings', href: '/app/settings', icon: 'settings', group: 'Navigate' }
 	];
@@ -24,7 +25,7 @@
 	const actions: Item[] = [
 		{ label: 'Write a new post', icon: 'plus', group: 'Actions', action: () => goto('/app/studio'), hint: 'Open studio' },
 		{ label: 'Activate Full Access plan', icon: 'lock', group: 'Actions', action: () => activatePlan(), hint: '₦5,000 / 14 days' },
-		{ label: 'Reset demo workspace', icon: 'refresh', group: 'Actions', action: () => resetWorkspace(), hint: 'Restore seed data' }
+		{ label: 'Reset my workspace', icon: 'refresh', group: 'Actions', action: () => resetWorkspace(), hint: 'Start from clean templates' }
 	];
 	const items: Item[] = [...routes, ...actions];
 

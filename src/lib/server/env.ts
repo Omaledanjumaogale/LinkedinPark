@@ -1,5 +1,6 @@
 import { env } from '$env/dynamic/private';
 import { env as publicEnv } from '$env/dynamic/public';
+import { normalizeCommissionPercent } from '$lib/affiliate-rules';
 
 /**
  * Server-only environment access. Nothing in this module may be imported by
@@ -26,7 +27,10 @@ export const serverEnv = {
 		return env.CONVEX_DEPLOY_KEY || '';
 	},
 	get superAdminEmail(): string {
-		return (env.SUPER_ADMIN_EMAIL || '').toLowerCase();
+		return (env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
+	},
+	get superAdminName(): string {
+		return (env.SUPER_ADMIN_NAME || 'Omale Danjuma Ogale').trim();
 	},
 	get superAdminPassword(): string {
 		return env.SUPER_ADMIN_PASSWORD || '';
@@ -70,6 +74,28 @@ export const serverEnv = {
 	get ecosystemUrl(): string {
 		return publicEnv.PUBLIC_EWIN_ECOSYSTEM_URL || 'https://linkedinpark.ewinproject.org';
 	},
+	/** Central E-WIN identity resolver. When set, LinkedinPark adopts the
+	 * platform-wide user id instead of deriving a local fallback. */
+	get ewinIdentityUrl(): string {
+		return (env.EWIN_IDENTITY_RESOLVE_URL || '').trim();
+	},
+	get ewinServiceToken(): string {
+		return env.EWIN_SERVICE_TOKEN || '';
+	},
+	/** Central E-WIN wallet credit endpoint used for the 25% lifetime commission. */
+	get ewinWalletCreditUrl(): string {
+		return (env.EWIN_WALLET_CREDIT_URL || '').trim();
+	},
+	get ewinWalletToken(): string {
+		return env.EWIN_WALLET_TOKEN || env.EWIN_SERVICE_TOKEN || '';
+	},
+	/** Shared secret for the e-book payment webhook. */
+	get ebookPaymentSecret(): string {
+		return env.EBOOK_PAYMENT_WEBHOOK_SECRET || env.CRON_SECRET || '';
+	},
+	get affiliateCommissionPercent(): number {
+		return normalizeCommissionPercent(env.AFFILIATE_COMMISSION_PERCENT);
+	},
 	get composioApiKey(): string {
 		return env.COMPOSIO_API_KEY || '';
 	},
@@ -87,13 +113,6 @@ export const serverEnv = {
 	},
 	get linkedinApiVersion(): string {
 		return env.LINKEDIN_API_VERSION || '202506';
-	},
-	get demoMode(): boolean {
-		// Demo identities are powerful (they can own a Composio connection), so a
-		// deployment must opt in explicitly rather than inherit demo mode by default.
-		// PUBLIC_* variables live in the public env module; SvelteKit deliberately
-		// excludes them from $env/dynamic/private.
-		return publicEnv.PUBLIC_DEMO_MODE === 'true';
 	}
 };
 

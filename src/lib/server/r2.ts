@@ -53,6 +53,27 @@ export async function putJson(platform: Platform, key: string, value: unknown): 
 	});
 }
 
+/**
+ * Create-only write. Returns false when the key already exists. R2 enforces
+ * this with an If-None-Match-style precondition, so two concurrent payment
+ * webhooks cannot both win the same idempotency key.
+ */
+export async function putJsonIfAbsent(platform: Platform, key: string, value: unknown): Promise<boolean> {
+	const body = JSON.stringify(value);
+	const store = bucket(platform);
+	if (!store) {
+		if (memory.has(key)) return false;
+		memory.set(key, body);
+		return true;
+	}
+	const created = await store.put(key, body, {
+		httpMetadata: { contentType: 'application/json; charset=utf-8' },
+		customMetadata: { updatedAt: String(Date.now()) },
+		onlyIf: { etagDoesNotMatch: '*' }
+	});
+	return created !== null;
+}
+
 export async function deleteKey(platform: Platform, key: string): Promise<void> {
 	const store = bucket(platform);
 	if (!store) {

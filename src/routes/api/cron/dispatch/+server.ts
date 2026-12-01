@@ -3,6 +3,7 @@ import { json } from '$lib/server/http';
 import { serverEnv } from '$lib/server/env';
 import { listActors, runOutbox } from '$lib/server/linkedin';
 import { drainConvexOutbox } from '$lib/server/convex-sync';
+import { drainAffiliateOutbox } from '$lib/server/referral';
 
 /**
  * GET|POST /api/cron/dispatch
@@ -42,8 +43,11 @@ async function dispatch(request: Request, platform: App.Platform | undefined) {
 		totals.failed += result.failed;
 		totals.dead += result.dead;
 	}
-	const convexOutbox = await drainConvexOutbox(platform, 5);
-	return json({ ok: true, ...totals, convex: convexOutbox, at: new Date().toISOString() });
+	const [convexOutbox, affiliateOutbox] = await Promise.all([
+		drainConvexOutbox(platform, 5),
+		drainAffiliateOutbox(platform, 10)
+	]);
+	return json({ ok: true, ...totals, convex: convexOutbox, affiliate: affiliateOutbox, at: new Date().toISOString() });
 }
 
 export const GET: RequestHandler = ({ request, platform }) => dispatch(request, platform);

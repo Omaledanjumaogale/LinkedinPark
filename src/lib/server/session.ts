@@ -1,33 +1,34 @@
 import type { Cookies } from '@sveltejs/kit';
+import { normalizeEmail, openToken, sealToken } from '$lib/server/identity';
 import { serverEnv } from '$lib/server/env';
 
 /**
- * Server session helpers for the SvelteKit layer.
- * - User sessions (Google/GitHub OAuth) hold a bearer token that is validated
- *   against the Convex `sessions` table.
- * - The super-admin console uses a signed, hashed token cookie validated
- *   against the Convex `adminSessions` table.
+ * Session cookies.
+ * - `lp_session` is a signed user identity (verified without a backend call).
+ * - `lp_admin` is a short-lived signed super-admin grant.
  */
 
 export const USER_COOKIE = 'lp_session';
 export const ADMIN_COOKIE = 'lp_admin';
+const ADMIN_TTL_SECONDS = 60 * 60 * 12;
 
-export async function hashToken(token: string): Promise<string> {
-	const data = new TextEncoder().encode(`${serverEnv.sessionSecret}:${token}`);
-	const digest = await crypto.subtle.digest('SHA-256', data);
-	return Array.from(new Uint8Array(digest))
-		.map((byte) => byte.toString(16).padStart(2, '0'))
-		.join('');
+export async function newAdminToken(email: string): Promise<string> {
+	const now = Math.floor(Date.now() / 1000);
+	return sealToken({ scope: 'admin', email: normalizeEmail(email), iat: now, exp: now + ADMIN_TTL_SECONDS });
 }
 
-export function newToken(): string {
-	return crypto.randomUUID();
+export async function verifyAdminToken(token: string | undefined): Promise<boolean> {
+	const payload = await openToken<{ scope?: string; email?: string; exp?: number }>(token);
+	if (!payload || payload.scope !== 'admin') return false;
+	if (typeof payload.exp !== 'number' || payload.exp * 1000 < Date.now()) return false;
+	if (!serverEnv.superAdminEmail) return false;
+	return normalizeEmail(payload.email ?? '') === serverEnv.superAdminEmail;
 }
 
 const cookieOptions = (maxAge: number) => ({
 	httpOnly: true as const,
 	sameSite: 'lax' as const,
-	secure: true,
+	secure: serverEnv.siteUrl.startsWith('https://'),
 	path: '/',
 	maxAge
 });
@@ -41,7 +42,7 @@ export function clearUserCookie(cookies: Cookies): void {
 }
 
 export function setAdminCookie(cookies: Cookies, token: string): void {
-	cookies.set(ADMIN_COOKIE, token, cookieOptions(60 * 60 * 12));
+	cookies.set(ADMIN_COOKIE, token, cookieOptions(ADMIN_TTL_SECONDS));
 }
 
 export function clearAdminCookie(cookies: Cookies): void {

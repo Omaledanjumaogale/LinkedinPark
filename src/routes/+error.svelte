@@ -23,7 +23,7 @@
 	<p class="mt-1 font-mono text-[11px] text-faint">Error {page.status}{page.status === 404 ? '' : ' — retry shortly'}</p>
 	<div class="mt-8 flex flex-wrap items-center justify-center gap-3">
 		<a class="rounded-lg bg-mint px-5 py-2.5 text-sm font-medium text-ink hover:brightness-110" href={home}>Back to LinkedinPark</a>
-		<a class="rounded-lg border border-line px-5 py-2.5 text-sm text-muted hover:border-mint hover:text-foreground" href="/login?demo=1">Open the demo workspace</a>
+		<a class="rounded-lg border border-line px-5 py-2.5 text-sm text-muted hover:border-mint hover:text-foreground" href="/login">Sign in to your workspace</a>
 		<a class="rounded-lg border border-line px-5 py-2.5 text-sm text-muted hover:border-mint hover:text-foreground" href="/checkout">View the ₦5,000 plan</a>
 	</div>
 </div>

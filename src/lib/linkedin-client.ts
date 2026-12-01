@@ -1,6 +1,7 @@
 /** Browser client for the LinkedIn integration endpoints. */
 
 export type LinkedInQuota = {
+	unlimited?: boolean;
 	limit: number;
 	used: number;
 	remaining: number;
@@ -121,8 +122,4 @@ export function scheduleLinkedInPost(input: { text: string; scheduledFor: string
 
 export function cancelLinkedInPost(id: string): Promise<{ publication: LinkedInPublication }> {
 	return request('/api/linkedin/cancel', { method: 'POST', body: JSON.stringify({ id }) });
-}
-
-export async function enterDemoWorkspace(): Promise<void> {
-	await request('/api/auth/demo', { method: 'POST', body: '{}' });
 }

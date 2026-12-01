@@ -108,7 +108,7 @@
 						{#if activePage?.vanityName}linkedin.com/company/{activePage.vanityName}{:else}Company Page · organisation admin{/if}
 					</div>
 				</div>
-				<span class="chip chip-mint !py-0.5 text-[8px]">{status.quota.used}/{status.quota.limit} today</span>
+				<span class="chip chip-mint !py-0.5 text-[8px]">{status.quota.unlimited ? 'Unlimited' : `${status.quota.used}/${status.quota.limit} today`}</span>
 			</div>
 			{#if status.warning}
 				<div class="mt-2 text-[9px] leading-relaxed text-amber">{status.warning}</div>
@@ -119,7 +119,7 @@
 			<textarea class="input mt-1 h-36 resize-none font-[14px] leading-relaxed" readonly value={text}></textarea>
 			<div class="mt-1 flex items-center justify-between font-mono text-[9px] text-faint">
 				<span>{text.length} / 3000</span>
-				<span>{status.quota.remaining} of {status.quota.limit} posts left in the rolling 24-hour window</span>
+				<span>{status.quota.unlimited ? 'Super admin · no daily post limit' : `${status.quota.remaining} of ${status.quota.limit} posts left in the rolling 24-hour window`}</span>
 			</div>
 		</div>
 		<div class="mt-3 grid gap-2 sm:grid-cols-[1.4fr_1fr]">
@@ -147,12 +147,12 @@
 			<div class="mt-2 rounded-lg border border-danger/25 bg-danger/8 px-3 py-2 text-[9.5px] leading-relaxed text-danger">{status.error}</div>
 		{/if}
 		<div class="mt-3 flex flex-col gap-2 sm:flex-row">
-			<button class="btn btn-primary flex-1" onclick={push} disabled={pushing || text.length > 3000 || status.quota.remaining <= 0}>
+			<button class="btn btn-primary flex-1" onclick={push} disabled={pushing || text.length > 3000 || (!status.quota.unlimited && status.quota.remaining <= 0)}>
 				{#if pushing}<Icon name="refresh" size={13} class="animate-spin" /> Publishing…{:else}<Icon name="send" size={13} /> Publish to Company Page{/if}
 			</button>
 			<button class="btn btn-secondary" onclick={copyOnly}><Icon name={copied ? 'check' : 'copy'} size={13} /> {copied ? 'Copied' : 'Copy only'}</button>
 		</div>
-		{#if status.quota.remaining <= 0}
+		{#if !status.quota.unlimited && status.quota.remaining <= 0}
 			<p class="mt-2 text-[9px] leading-relaxed text-amber">
 				The 3-post limit for this rolling 24-hour window is used. Publishing becomes available when the oldest post exits the window.
 			</p>

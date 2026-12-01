@@ -45,6 +45,7 @@
 		{
 			label: 'Account',
 			items: [
+				{ label: 'Affiliate Wallet', href: '/app/wallet', icon: 'wallet' },
 				{ label: 'Billing', href: '/app/billing', icon: 'billing' },
 				{ label: 'Settings', href: '/app/settings', icon: 'settings' }
 			]
@@ -86,7 +87,7 @@
 				class="flex w-full items-center gap-2.5 rounded-xl border border-line bg-panel/70 p-2.5 text-left transition hover:border-line-strong hover:bg-panel-2"
 				onclick={() => (workspaceOpen = !workspaceOpen)}
 			>
-				<span class="grid h-8 w-8 place-items-center rounded-lg border border-mint/20 bg-gradient-to-br from-mint/20 to-blue/10 font-display text-[13px] font-semibold text-mint">F</span>
+				<span class="grid h-8 w-8 place-items-center rounded-lg border border-mint/20 bg-gradient-to-br from-mint/20 to-blue/10 font-display text-[13px] font-semibold text-mint">{(app.workspace.logo || app.user.initials || 'L').slice(0, 1)}</span>
 				<span class="min-w-0 flex-1">
 					<span class="block truncate text-[12px] font-medium text-ink">{app.workspace.name}</span>
 					<span class="mt-0.5 flex items-center gap-1 text-[10px] text-faint">
@@ -164,7 +165,7 @@
 				<Icon name="menu" size={18} />
 			</button>
 			<div class="hidden min-w-0 items-center gap-2 text-[12px] md:flex">
-				<span class="text-faint">Fieldnote Studio</span>
+				<span class="max-w-[160px] truncate text-faint">{app.workspace.name}</span>
 				<Icon name="chevronRight" size={12} class="text-faint" />
 				<span class="truncate font-medium text-ink">{current.label}</span>
 			</div>
@@ -184,6 +185,11 @@
 				<a href="/app/studio" class="btn btn-primary btn-sm">
 					<Icon name="plus" size={14} /> <span class="hidden sm:inline">New post</span>
 				</a>
+				{#if ui.admin}
+					<a href="/admin" class="btn btn-secondary btn-sm hidden sm:inline-flex" title="Open super-admin console">
+						<Icon name="shield" size={13} /> <span class="hidden md:inline">Admin</span>
+					</a>
+				{/if}
 				<ThemeToggle class="ml-0.5" />
 				<div class="relative">
 					<button class="btn btn-ghost btn-sm relative !px-2" onclick={() => (notifOpen = !notifOpen)} aria-label="Notifications">
@@ -218,15 +224,47 @@
 			</div>
 		</header>
 
-		<main class="mx-auto w-full max-w-[1560px] px-4 py-6 md:px-7 md:py-7">
+		<main class="mx-auto w-full max-w-[1560px] px-3 pb-24 pt-4 sm:px-4 sm:pt-6 md:px-7 md:py-7 lg:pb-7">
 			<div class="route-enter">
-				{#if app.workspace.plan.status === 'active' || pathname === '/app/billing' || pathname === '/app/settings'}
+				{#if !ui.ready}
+					<div class="space-y-3" aria-label="Loading workspace">
+						<div class="h-8 w-2/3 animate-pulse rounded-lg bg-ink/6"></div>
+						<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+							{#each Array(4) as _}<div class="h-24 animate-pulse rounded-xl bg-ink/5"></div>{/each}
+						</div>
+						<div class="h-64 animate-pulse rounded-xl bg-ink/4"></div>
+					</div>
+				{:else if !ui.authenticated}
+					<div class="card mx-auto mt-16 max-w-sm p-6 text-center">
+						<div class="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-mint/10 text-mint"><Icon name="lock" size={19} /></div>
+						<h1 class="mt-4 text-[17px] font-semibold">Sign in to open this workspace</h1>
+						<p class="mt-1.5 text-[11.5px] leading-relaxed text-muted">Your workspace is private to your verified account.</p>
+						<a href="/login" class="btn btn-primary mt-5 w-full">Sign in</a>
+					</div>
+				{:else if app.workspace.plan.status === 'active' || pathname === '/app/billing' || pathname === '/app/settings'}
 					{@render children()}
 				{:else}
 					<PlanGate />
 				{/if}
 			</div>
 		</main>
+
+		<nav class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-canvas-2/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden" aria-label="Mobile navigation">
+			<div class="mx-auto grid max-w-md grid-cols-5">
+				{#each [
+					{ label: 'Home', href: '/app', icon: 'home' },
+					{ label: 'Studio', href: '/app/studio', icon: 'studio' },
+					{ label: 'Calendar', href: '/app/calendar', icon: 'calendar' },
+					{ label: 'Analytics', href: '/app/analytics', icon: 'chart' },
+					{ label: 'Menu', href: '/app/settings', icon: 'settings' }
+				] as item}
+					<a href={item.href} class={['flex min-h-[58px] flex-col items-center justify-center gap-1 px-1 text-[9.5px] transition', active(item.href) ? 'text-mint' : 'text-faint']}>
+						<Icon name={item.icon} size={18} />
+						<span>{item.label}</span>
+					</a>
+				{/each}
+			</div>
+		</nav>
 	</div>
 
 	<CommandPalette />

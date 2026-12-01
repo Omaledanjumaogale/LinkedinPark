@@ -1,36 +1,30 @@
 import type { RequestHandler } from './$types';
-import { convex } from '$lib/server/convex';
-import { hashToken } from '$lib/server/session';
-import { USER_COOKIE, ADMIN_COOKIE } from '$lib/server/session';
+import { readSession, isSuperAdminEmail } from '$lib/server/identity';
+import { USER_COOKIE, ADMIN_COOKIE, verifyAdminToken } from '$lib/server/session';
 
 const json = (data: unknown, status = 200) =>
-	new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+	new Response(JSON.stringify(data), {
+		status,
+		headers: { 'content-type': 'application/json', 'cache-control': 'no-store, max-age=0' }
+	});
 
 export const GET: RequestHandler = async ({ cookies }) => {
-	const api = convex();
-	const userToken = cookies.get(USER_COOKIE);
-	const adminToken = cookies.get(ADMIN_COOKIE);
-	if (!api) return json({ configured: false, user: null, admin: false });
+	const session = await readSession(cookies.get(USER_COOKIE));
+	const adminGrant = await verifyAdminToken(cookies.get(ADMIN_COOKIE));
+	const admin = adminGrant || Boolean(session && isSuperAdminEmail(session.email));
 
-	if (userToken) {
-		try {
-			const user = (await api.query('oauth:sessionUser' as never, { tokenHash: await hashToken(userToken) } as never)) as
-				| { email: string; name: string; provider: string; avatar?: string }
-				| null;
-			if (user) return json({ configured: true, user, admin: false });
-		} catch {
-			return json({ configured: true, user: null, admin: false });
-		}
-	}
+	if (!session) return json({ configured: true, user: null, admin: adminGrant }, adminGrant ? 200 : 401);
 
-	if (adminToken) {
-		try {
-			const valid = (await api.query('admin:verifySession' as never, { tokenHash: await hashToken(adminToken) } as never)) as boolean;
-			if (valid) return json({ configured: true, user: null, admin: true });
-		} catch {
-			// fall through
-		}
-	}
-
-	return json({ configured: true, user: null, admin: false });
+	return json({
+		configured: true,
+		user: {
+			id: session.id,
+			email: session.email,
+			name: session.name,
+			avatar: session.avatar,
+			role: session.role,
+			provider: session.provider
+		},
+		admin
+	});
 };

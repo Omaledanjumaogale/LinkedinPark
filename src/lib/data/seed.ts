@@ -73,7 +73,9 @@ export function planById(id: string | null | undefined): PlanDefinition {
 }
 
 export const seedState: AppState = {
-	version: 2,
+	version: 3,
+	onboarded: true,
+	frameworkConfiguredAt: null,
 	workspace: {
 		name: 'Fieldnote Studio',
 		slug: 'fieldnote',

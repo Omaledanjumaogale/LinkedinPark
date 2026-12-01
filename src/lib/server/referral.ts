@@ -264,6 +264,7 @@ async function creditCentralWallet(entry: CommissionEntry): Promise<{ ok: boolea
 			headers: {
 				'content-type': 'application/json',
 				accept: 'application/json',
+				'idempotency-key': `LP-COMM-${entry.paymentId}`,
 				...(serverEnv.ewinWalletToken ? { authorization: `Bearer ${serverEnv.ewinWalletToken}` } : {})
 			},
 			body: JSON.stringify({

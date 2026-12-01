@@ -21,9 +21,7 @@ jobs:
           node-version: 22
           cache: npm
       - name: Install
-        # The wrangler nested esbuild optional-dependency metadata is not fully
-        # represented in this lockfile; npm install reconciles it reliably.
-        run: npm install --no-audit --no-fund
+        run: npm ci
       - name: Type check
         run: npm run check
       - name: Unit tests

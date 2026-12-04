@@ -118,7 +118,9 @@ export async function hydrate(): Promise<void> {
 		const user = await readSession();
 		if (!user) {
 			ui.ready = true;
-			if (path.startsWith('/app') || path.startsWith('/onboarding') || path.startsWith('/admin')) {
+			// /admin renders its own server-rendered super-admin sign-in form, so it
+			// must not be hijacked to /login — the console's form is the way in.
+			if (path.startsWith('/app') || path.startsWith('/onboarding')) {
 				goto('/login?next=' + encodeURIComponent(path), { replaceState: true });
 			}
 			return;

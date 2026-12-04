@@ -120,10 +120,14 @@ export async function fallbackEwinUserId(email: string): Promise<string> {
 	return `EWIN-${hash.slice(0, 10).toUpperCase()}`;
 }
 
-/** Deterministic share code. The central user id is always tracked alongside it. */
+/**
+ * Deterministic, permanent share code (§21 format: CB-XXXXXXXX — eight hex
+ * characters). Derived from the central E-WIN user id so it never changes.
+ * Legacy LP-prefixed codes remain valid: lookups resolve the stored value.
+ */
 export async function referralCodeFor(ewinUserId: string): Promise<string> {
 	const hash = await digestHex(ewinUserId);
-	return `LP-${hash.slice(0, 8).toUpperCase()}`;
+	return `CB-${hash.slice(0, 8).toUpperCase()}`;
 }
 
 /**

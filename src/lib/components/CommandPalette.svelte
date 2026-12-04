@@ -1,31 +1,22 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { ui, resetWorkspace, activatePlan, notify, app } from '$lib/store.svelte';
+	import { ui, resetWorkspace, app } from '$lib/store.svelte';
+	import { visibleNavItems, type NavItem } from '$lib/navigation';
 	import Icon from './Icon.svelte';
 
-	const routes = [
-		{ label: 'Command Center', href: '/app', icon: 'home', group: 'Navigate' },
-		{ label: 'Content Studio', href: '/app/studio', icon: 'studio', group: 'Navigate' },
-		{ label: 'Research Radar', href: '/app/radar', icon: 'radar', group: 'Navigate' },
-		{ label: 'Content Calendar', href: '/app/calendar', icon: 'calendar', group: 'Navigate' },
-		{ label: 'Lead Engine', href: '/app/leads', icon: 'leads', group: 'Navigate' },
-		{ label: 'Profile Lab', href: '/app/profile', icon: 'profile', group: 'Navigate' },
-		{ label: 'Voice & Brand', href: '/app/voice', icon: 'voice', group: 'Navigate' },
-		{ label: 'Library', href: '/app/library', icon: 'library', group: 'Navigate' },
-		{ label: 'Agent Roster', href: '/app/agents', icon: 'agents', group: 'Navigate' },
-		{ label: 'Automations', href: '/app/automations', icon: 'workflow', group: 'Navigate' },
-		{ label: 'Analytics', href: '/app/analytics', icon: 'chart', group: 'Navigate' },
-		{ label: 'Frameworks', href: '/app/frameworks', icon: 'frameworks', group: 'Navigate' },
-		{ label: 'Affiliate Wallet', href: '/app/wallet', icon: 'wallet', group: 'Navigate' },
-		{ label: 'Billing', href: '/app/billing', icon: 'billing', group: 'Navigate' },
-		{ label: 'Settings', href: '/app/settings', icon: 'settings', group: 'Navigate' }
-	];
+	// §25: every navigation entry comes from the central emoji-first registry.
+	const routes = visibleNavItems({ authenticated: ui.authenticated, admin: ui.admin }).map((item) => ({
+		label: item.label,
+		href: item.href,
+		icon: 'arrowRight',
+		group: item.group,
+		hint: item.hint,
+		emoji: item.emoji
+	}));
 
-	type Item = { label: string; href?: string; icon: string; group: string; action?: () => void; hint?: string };
+	type Item = { label: string; href?: string; icon: string; group: string; action?: () => void; hint?: string; emoji?: string };
 	const actions: Item[] = [
-		{ label: 'Write a new post', icon: 'plus', group: 'Actions', action: () => goto('/app/studio'), hint: 'Open studio' },
-		{ label: 'Activate Full Access plan', icon: 'lock', group: 'Actions', action: () => activatePlan(), hint: '₦5,000 / 14 days' },
-		{ label: 'Reset my workspace', icon: 'refresh', group: 'Actions', action: () => resetWorkspace(), hint: 'Start from clean templates' }
+		{ label: 'Reset my workspace', icon: 'refresh', group: 'Publish', action: () => resetWorkspace(), hint: 'Start from clean templates', emoji: '♻️' }
 	];
 	const items: Item[] = [...routes, ...actions];
 
@@ -115,7 +106,7 @@
 						onmouseenter={() => (selected = index)}
 						onclick={() => choose(item)}
 					>
-						<span class="grid h-7 w-7 place-items-center rounded-md border border-line bg-panel-2"><Icon name={item.icon} size={14} /></span>
+						<span class="grid h-7 w-7 place-items-center rounded-md border border-line bg-panel-2 text-[13px]" aria-hidden="true">{item.emoji ?? ''}</span>
 						<span class="flex-1 text-[12.5px]">{item.label}</span>
 						<span class="font-mono text-[9px] uppercase tracking-wider text-faint">{item.hint ?? item.group}</span>
 					</button>

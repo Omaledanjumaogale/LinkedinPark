@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/stores';
 	import Logo from '$lib/components/Logo.svelte';
@@ -73,9 +72,13 @@
 		void loadHub();
 	}
 
-	onMount(() => {
-		email = data.adminEmail ?? '';
-		void loadHub();
+	// Reload the hub whenever the console transitions to authenticated — the
+	// first fetch (pre-sign-in) is expected to be unauthorized.
+	$effect(() => {
+		if (data.authed) void loadHub();
+	});
+	$effect(() => {
+		if (!email && data.adminEmail) email = data.adminEmail;
 	});
 </script>
 
@@ -116,8 +119,8 @@
 					<div class="flex items-center gap-2 text-rose"><Icon name="lock" size={16} /><h1 class="text-[18px] font-semibold">Super admin sign-in</h1></div>
 					<p class="mt-2 text-[11.5px] leading-relaxed text-muted">Restricted console for {data.adminName}. Only the configured super-admin identity can enter.</p>
 					<form class="mt-6 space-y-4" method="POST" action="?/signin" use:enhance={() => { signingIn = true; return async ({ update }: { update: () => Promise<void> }) => { signingIn = false; await update(); }; }}>
-						<label class="block"><span class="label">Super admin email</span><input class="input" type="email" bind:value={email} autocomplete="username" /></label>
-						<label class="block"><span class="label">Password</span><input class="input" type="password" bind:value={password} autocomplete="current-password" /></label>
+						<label class="block"><span class="label">Super admin email</span><input class="input" type="email" name="email" bind:value={email} autocomplete="username" /></label>
+						<label class="block"><span class="label">Password</span><input class="input" type="password" name="password" bind:value={password} autocomplete="current-password" /></label>
 						{#if formError}<p class="rounded-lg border border-rose/25 bg-rose/8 px-3 py-2 text-[10.5px] text-rose" role="alert">{formError}</p>{/if}
 						<button class="btn btn-primary w-full" type="submit" disabled={signingIn}>
 							{signingIn ? 'Verifying…' : 'Enter console'}

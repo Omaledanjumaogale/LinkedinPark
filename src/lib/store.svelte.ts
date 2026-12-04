@@ -58,6 +58,8 @@ export const ui = $state({
 	authenticated: false,
 	user: null as SessionUser | null,
 	admin: false,
+	planActive: true,
+	planExpiresAt: null as number | null,
 	toast: null as { message: string; tone: 'mint' | 'rose' | 'amber' | 'blue' } | null,
 	studioSeed: null as null | { topic: string; format?: PostFormat }
 });
@@ -96,8 +98,12 @@ async function readSession(): Promise<SessionUser | null> {
 			credentials: 'same-origin'
 		});
 		if (!response.ok) return null;
-		const data = (await response.json()) as { user?: SessionUser | null; admin?: boolean };
+		const data = (await response.json()) as { user?: SessionUser | null; admin?: boolean; planActive?: boolean; planExpiresAt?: number | null };
 		ui.admin = Boolean(data.admin);
+		// The server's entitlement verdict is authoritative for gating. It is
+		// applied after the workspace state is loaded in hydrate().
+		if (data.planActive !== undefined) ui.planActive = data.planActive;
+		if (data.planExpiresAt) ui.planExpiresAt = data.planExpiresAt;
 		return data.user ?? null;
 	} catch {
 		return null;
@@ -151,6 +157,15 @@ export async function hydrate(): Promise<void> {
 			role: user.role === 'admin' ? 'Super admin' : app.user.role || 'Owner'
 		};
 		app.workspace.ownerId = user.id;
+
+		// RBAC: the super admin and entitled accounts run everything; a fresh
+		// account stays plan-locked until E-WIN confirms the ₦5,000 pass.
+		if (ui.admin || ui.planActive) {
+			if (app.workspace.plan.status !== 'active') {
+				app.workspace.plan.status = 'active';
+				if (ui.planExpiresAt) app.workspace.plan.renewal = new Date(ui.planExpiresAt).toISOString().slice(0, 10);
+			}
+		}
 
 		if (!app.onboarded && path.startsWith('/app')) {
 			ui.ready = true;

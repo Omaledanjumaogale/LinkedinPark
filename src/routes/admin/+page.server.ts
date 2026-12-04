@@ -94,6 +94,17 @@ export const load: PageServerLoad = async ({ cookies, platform }) => {
 		adminName: serverEnv.superAdminName,
 			adminTitle: serverEnv.superAdminTitle,
 		stats,
+		users: users.map((user) => ({
+			email: user.email,
+			name: user.name,
+			role: user.role,
+			provider: user.provider,
+			referralCode: user.referralCode,
+			referredByCode: user.referredByCode,
+			planStatus: workspaces.find((workspace) => workspace.ownerEmail === user.email)?.planStatus ?? 'unknown',
+			lastLoginAt: user.lastLoginAt,
+			createdAt: user.createdAt
+		})),
 		workspaces,
 		audits,
 		commissions,

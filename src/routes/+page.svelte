@@ -361,8 +361,8 @@
 			<div class="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-mint/15 blur-3xl"></div>
 			<div class="relative">
 				<div class="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-mint"><Icon name="wallet" size={13} /> Partner programme</div>
-				<h2 class="mt-2 text-[24px] font-semibold leading-tight tracking-[-0.035em] md:text-[30px]">Earn 25% for life from every e-book sale.</h2>
-				<p class="mt-2 max-w-2xl text-[12px] leading-relaxed text-muted">Share your link. Every creator who joins is tracked to your central E-WIN user ID, and 25% of each successful e-book payment is credited automatically to your wallet — for as long as they sell.</p>
+				<h2 class="mt-2 text-[24px] font-semibold leading-tight tracking-[-0.035em] md:text-[30px]">Earn 25% for life from every subscription your referrals pay.</h2>
+				<p class="mt-2 max-w-2xl text-[12px] leading-relaxed text-muted">Share your link. Every account that joins through it is tracked to your central E-WIN user ID, and 25% of every Full Access subscription payment they make — the ₦5,000 pass and every renewal — is credited automatically to your wallet, for life.</p>
 			</div>
 			<a href="/app/wallet" class="btn btn-primary relative mt-4 shrink-0 md:mt-0">Open affiliate wallet <Icon name="arrowRight" size={14} /></a>
 		</div>

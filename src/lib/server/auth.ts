@@ -7,8 +7,11 @@ import { USER_COOKIE } from '$lib/server/session';
  *
  * The session cookie is a signed, expiring identity token verified in the
  * Worker, so auth never depends on a third-party control plane being online.
- * Demo identities were removed in the production cutover: the only way into a
- * workspace is a verified Google or GitHub account.
+ * Demo identities were removed in the production cutover: the ways into a
+ * workspace are a verified Google or GitHub account or a PBKDF2-hashed email
+ * + password credential. RBAC: role 'admin' is derived only from the
+ * configured SUPER_ADMIN_EMAIL, and admin-only endpoints additionally require
+ * the separate short-lived lp_admin console grant.
  */
 
 export type Actor = {

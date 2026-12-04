@@ -11,7 +11,7 @@
 		grossKobo: number;
 		percent: number;
 		buyerEmail: string;
-		ebookId: string;
+		productId: string;
 		status: string;
 		createdAt: number;
 	};
@@ -63,7 +63,7 @@
 		if (!profile) return;
 		const shareData = {
 			title: 'Join me on LinkedinPark',
-			text: 'Build your LinkedIn growth engine and earn 25% lifetime on every e-book sale you refer.',
+			text: 'Build your LinkedIn growth engine and earn 25% for life on every subscription payment your referrals make.',
 			url: profile.referralLink
 		};
 		if (navigator.share) {
@@ -103,7 +103,7 @@
 			<div>
 				<div class="font-mono text-[9px] uppercase tracking-[0.18em] text-mint">Lifetime partner programme</div>
 				<h1 class="mt-1 text-[24px] font-semibold tracking-[-0.035em] sm:text-[30px]">Affiliate wallet</h1>
-				<p class="mt-1 max-w-xl text-[12px] leading-relaxed text-muted">25% of every e-book payment from your downline, credited automatically — for life.</p>
+				<p class="mt-1 max-w-xl text-[12px] leading-relaxed text-muted">25% of every Full Access subscription payment from your downline — the ₦5,000 pass and every renewal — credited automatically, for life.</p>
 			</div>
 			<button class="btn btn-secondary btn-sm" onclick={load} disabled={loading}><Icon name="refresh" size={13} class={loading ? 'animate-spin' : ''} /> Refresh</button>
 		</div>
@@ -165,7 +165,7 @@
 							<span class="chip !py-0.5 text-[8.5px]" class:chip-mint={profile.identitySource === 'central'} class:chip-amber={profile.identitySource !== 'central'}>{profile.identitySource === 'central' ? 'E-WIN linked' : 'local fallback'}</span>
 						</div>
 						{#if profile.sponsorCode}
-							<div class="mt-3 rounded-lg border border-line bg-panel-2/60 px-3 py-2 text-[10px] text-muted">You joined through <span class="font-mono text-ink">{profile.sponsorCode}</span> · your sponsor earns 25% of your e-book sales.</div>
+							<div class="mt-3 rounded-lg border border-line bg-panel-2/60 px-3 py-2 text-[10px] text-muted">You joined through <span class="font-mono text-ink">{profile.sponsorCode}</span> · your sponsor earns 25% of your subscription payments, for life.</div>
 						{/if}
 					</div>
 					<div class="p-4">
@@ -176,7 +176,7 @@
 						<div class="mt-3 space-y-2.5">
 							{#each [
 								{ n: '01', t: 'Share your link', d: 'Send your referral link to creators, operators and teams.' },
-								{ n: '02', t: 'They join and sell e-books', d: 'Every successful NGN payment on their account is tracked to their E-WIN ID.' },
+								{ n: '02', t: 'They subscribe to Full Access', d: 'Every successful NGN subscription payment on their account — initial pass and renewals — is tracked to their E-WIN ID.' },
 								{ n: '03', t: 'You earn 25%, automatically', d: 'The commission lands in your wallet and mirrors to the central E-WIN ledger. No cap, no expiry.' }
 							] as step}
 								<div class="flex gap-2.5">
@@ -229,7 +229,7 @@
 					{#each entries as entry}
 						<div class="grid grid-cols-[1fr_auto] items-center gap-2 px-4 py-3 sm:grid-cols-[1.2fr_1fr_auto_auto]">
 							<div class="min-w-0">
-								<div class="truncate text-[11px] font-medium">E-book sale · {entry.ebookId}</div>
+								<div class="truncate text-[11px] font-medium">Subscription · {entry.productId}</div>
 								<div class="truncate font-mono text-[8.5px] text-faint">{entry.paymentId} · {new Date(entry.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
 							</div>
 							<div class="hidden text-[10px] text-muted sm:block">Sale {naira(entry.grossKobo)} · {entry.percent}%</div>
@@ -241,7 +241,7 @@
 					{:else}
 						<div class="px-4 py-10 text-center">
 							<div class="text-[11.5px] font-medium">Your first commission is waiting</div>
-							<p class="mx-auto mt-1 max-w-[300px] text-[10px] leading-relaxed text-faint">When someone in your downline sells an e-book, 25% appears here automatically.</p>
+							<p class="mx-auto mt-1 max-w-[300px] text-[10px] leading-relaxed text-faint">When someone in your downline pays for Full Access — or renews — 25% appears here automatically.</p>
 						</div>
 					{/each}
 				</div>

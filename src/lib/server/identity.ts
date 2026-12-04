@@ -12,7 +12,7 @@ import { ensureAffiliateProfile, referralCodeFor, resolveEwinIdentity, resolveRe
  * on first sign-in so the admin console and workspace storage keep a stable id.
  */
 
-export type IdentityProvider = 'google' | 'github';
+export type IdentityProvider = 'google' | 'github' | 'email';
 export type IdentityRole = 'admin' | 'user';
 
 export type StoredUser = {
@@ -104,6 +104,105 @@ export async function userIdForEmail(email: string): Promise<string> {
 	return `usr_${(await digest(normalizeEmail(email))).slice(0, 24)}`;
 }
 
+/* ------------------------------------------------------------------ */
+/* Credential (email + password) authentication                        */
+/*                                                                      */
+/* Passwords are hashed with PBKDF2-SHA-256 (Web Crypto, Workers-safe), */
+/* a per-user random 16-byte salt and a fixed iteration count. Only the */
+/* and hash are stored — never the password. Credentials live in R2 at  */
+/* identity/credentials/<userId>.json, scoped like every other record.  */
+/* ------------------------------------------------------------------ */
+
+// Iteration budget is tuned for the Cloudflare Workers CPU limit (the free
+// tier allows ~10ms of CPU): PBKDF2-SHA-256 here must stay comfortably inside
+// it while still making offline cracking expensive.
+export const PBKDF2_ITERATIONS = 25_000;
+export const MIN_PASSWORD_LENGTH = 8;
+
+function hex(bytes: Uint8Array): string {
+	return Array.from(bytes).map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function hexToBytes(value: string): Uint8Array {
+	return new Uint8Array((value.match(/.{2}/g) ?? []).map((pair) => parseInt(pair, 16)));
+}
+
+export type StoredCredential = {
+	userId: string;
+	email: string;
+	iterations: number;
+	saltHex: string;
+	hashHex: string;
+	createdAt: number;
+	updatedAt: number;
+};
+
+function credentialKey(userId: string): string {
+	return `identity/credentials/${userId.replace(/[^a-z0-9_]/gi, '')}.json`;
+}
+
+async function derivePassword(password: string, saltHex: string, iterations: number): Promise<string> {
+	const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+	const bits = await crypto.subtle.deriveBits(
+		{ name: 'PBKDF2', hash: 'SHA-256', salt: hexToBytes(saltHex) as BufferSource, iterations },
+		key,
+		256
+	);
+	return hex(new Uint8Array(bits));
+}
+
+export function passwordPolicyError(password: string): string | null {
+	if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
+		return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+	}
+	if (password.length > 200) return 'Password must be at most 200 characters.';
+	return null;
+}
+
+export function emailPolicyError(email: string): string | null {
+	if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return 'Enter a valid email address.';
+	if (email.length > 200) return 'Email address is too long.';
+	return null;
+}
+
+/** Create or replace the password credential for an existing user record. */
+export async function setUserPassword(platform: App.Platform | undefined, user: StoredUser, password: string): Promise<void> {
+	const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+	const hashHex = await derivePassword(password, salt, PBKDF2_ITERATIONS);
+	const now = Date.now();
+	const existing = await getJson<StoredCredential>(platform, credentialKey(user.id));
+	const credential: StoredCredential = {
+		userId: user.id,
+		email: user.email,
+		iterations: PBKDF2_ITERATIONS,
+		saltHex: salt,
+		hashHex,
+		createdAt: existing?.createdAt ?? now,
+		updatedAt: now
+	};
+	await putJson(platform, credentialKey(user.id), credential);
+}
+
+export async function hasPasswordCredential(platform: App.Platform | undefined, userId: string): Promise<boolean> {
+	return Boolean(await getJson<StoredCredential>(platform, credentialKey(userId)));
+}
+
+/** Verify an email+password pair. Returns the user when the credential matches. */
+export async function verifyUserPassword(
+	platform: App.Platform | undefined,
+	email: string,
+	password: string
+): Promise<StoredUser | null> {
+	const user = await findUserByEmail(platform, email);
+	if (!user) return null;
+	const credential = await getJson<StoredCredential>(platform, credentialKey(user.id));
+	if (!credential) return null;
+	const candidate = await derivePassword(password, credential.saltHex, credential.iterations);
+	// Constant-time compare over equal-length hex digests.
+	if (!safeEqual(candidate, credential.hashHex)) return null;
+	return user;
+}
+
 export function isSuperAdminEmail(email: string): boolean {
 	const configured = serverEnv.superAdminEmail;
 	return Boolean(configured) && normalizeEmail(email) === configured;
@@ -188,7 +287,7 @@ export async function readSession(token: string | undefined): Promise<SessionUse
 		email: normalizeEmail(String(payload.email)),
 		name: String(payload.name || payload.email),
 		avatar: payload.avatar ? String(payload.avatar) : null,
-		provider: payload.provider === 'github' ? 'github' : 'google',
+		provider: payload.provider === 'github' ? 'github' : payload.provider === 'email' ? 'email' : 'google',
 		role,
 		ewinUserId: String(payload.ewinUserId || ''),
 		referralCode: String(payload.referralCode || ''),

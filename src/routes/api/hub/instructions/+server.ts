@@ -2,6 +2,7 @@ import type { RequestHandler } from './$types';
 import { json } from '$lib/server/http';
 import { verifyHubSignature, validateAndStore, listInstructions, hubConfigured } from '$lib/server/hub';
 import { recordAudit } from '$lib/server/identity';
+import { verifyAdminToken, ADMIN_COOKIE } from '$lib/server/session';
 
 /**
  * POST /api/hub/instructions — signed instruction intake from the central
@@ -52,10 +53,12 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 	});
 };
 
-export const GET: RequestHandler = async ({ platform }) => {
-	// Queue listing is public-safe metadata only (no instructions content beyond
-	// titles/summaries already authorised by the hub), but it is admin-gated in
-	// the console via the Model Hub pattern. Here it requires no secret values.
+export const GET: RequestHandler = async ({ cookies, platform }) => {
+	// RBAC: the instruction queue is internal control-plane data. Only the
+	// super admin may list it.
+	if (!(await verifyAdminToken(cookies.get(ADMIN_COOKIE)))) {
+		return json({ ok: false, error: 'Super-admin console session required.', code: 'admin_required' }, 401);
+	}
 	const instructions = await listInstructions(platform, 25);
 	return json({
 		ok: true,

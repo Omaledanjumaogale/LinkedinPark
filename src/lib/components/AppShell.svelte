@@ -132,6 +132,21 @@
 
 		<div class="shrink-0 border-t border-line p-3">
 			<div class="rounded-xl border border-line bg-gradient-to-b from-panel-2 to-panel p-3">
+				{#if ui.admin}
+					<!-- RBAC: the super admin is never plan-gated and sees unlimited access. -->
+					<div class="flex items-center justify-between">
+						<span class="font-mono text-[9px] uppercase tracking-[0.14em] text-mint">Super admin</span>
+						<span class="chip chip-mint !py-0 text-[8.5px]">Unlimited</span>
+					</div>
+					<div class="mt-2 flex items-baseline gap-1">
+						<span class="stat-number text-[17px]">∞</span>
+						<span class="text-[10px] text-faint">AI runs · every module</span>
+					</div>
+					<a href="/app/billing" class="mt-2.5 flex items-center justify-between text-[10.5px] text-muted hover:text-ink">
+						<span>Full console + user access · no plan gate</span>
+						<Icon name="arrowRight" size={12} />
+					</a>
+				{:else}
 				<div class="flex items-center justify-between">
 					<span class="font-mono text-[9px] uppercase tracking-[0.14em] text-mint">{app.workspace.plan.plan}</span>
 					<span class="text-[10px] text-faint">₦{plan.price.toLocaleString()} · 14d</span>
@@ -147,6 +162,7 @@
 					<span>Expires {new Date(plan.renewal).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
 					<Icon name="arrowRight" size={12} />
 				</a>
+				{/if}
 			</div>
 			<a href="/app/settings" class="mt-2 flex items-center gap-2 rounded-lg p-1.5 hover:bg-ink/4">
 				<Avatar name={app.user.name} hue={app.user.hue} size={30} />
@@ -243,7 +259,7 @@
 						<p class="mt-1.5 text-[11.5px] leading-relaxed text-muted">Your workspace is private to your verified account.</p>
 						<a href="/login" class="btn btn-primary mt-5 w-full">Sign in</a>
 					</div>
-				{:else if app.workspace.plan.status === 'active' || pathname === '/app/billing' || pathname === '/app/settings'}
+				{:else if ui.admin || app.workspace.plan.status === 'active' || pathname === '/app/billing' || pathname === '/app/settings'}
 					{@render children()}
 				{:else}
 					<PlanGate />

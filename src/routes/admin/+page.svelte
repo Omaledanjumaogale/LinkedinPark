@@ -18,9 +18,11 @@
 	type Workspace = { id?: string; name?: string; plan?: string; planStatus?: string; ownerEmail?: string; posts?: number; published?: number; onboarded?: boolean; lastSeen?: number };
 	type Audit = { actor?: string; action?: string; detail?: string; at?: number };
 	type Commission = { id?: string; sponsorEmail?: string; buyerEmail?: string; grossKobo?: number; commissionKobo?: number; percent?: number; status?: string; createdAt?: number };
+	type UserRow = { email?: string; name?: string; role?: string; provider?: string; referralCode?: string; referredByCode?: string | null; planStatus?: string; lastLoginAt?: number; createdAt?: number };
 	const workspaces = $derived((data.workspaces ?? []) as Workspace[]);
 	const audits = $derived((data.audits ?? []) as Audit[]);
 	const commissions = $derived((data.commissions ?? []) as Commission[]);
+	const users = $derived((data.users ?? []) as UserRow[]);
 	const stats = $derived(data.stats ?? { accounts: 0, admins: 0, workspaces: 0, onboarded: 0, posts: 0, published: 0 });
 	const naira = (kobo = 0) => '₦' + Math.round(kobo / 100).toLocaleString('en-NG');
 	const statLabel = (key: string) =>
@@ -188,8 +190,36 @@
 				<section class="card mt-3 overflow-hidden">
 					<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
 						<div>
+							<div class="text-[12.5px] font-semibold">Users <span class="font-mono text-[8.5px] text-faint">· super-admin only</span></div>
+							<div class="mt-0.5 text-[9.5px] text-faint">Every registered account, its provider, referral chain and plan state. Only the super admin can see this view.</div>
+						</div>
+						<span class="chip !py-0.5 text-[8.5px]">{users.length} accounts</span>
+					</div>
+					<div class="divide-y divide-line">
+						{#each users.slice(0, 20) as user (user.email)}
+							<div class="flex flex-wrap items-center gap-2 px-4 py-2.5 sm:flex-nowrap sm:gap-3">
+								<span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-ink/6 font-display text-[10px] font-semibold">{(user.name ?? '?').slice(0, 1)}</span>
+								<div class="min-w-0 flex-1">
+									<div class="truncate text-[11px] font-medium">{user.name ?? '—'} {#if user.role === 'admin'}<span class="chip chip-rose !py-0 text-[8px]">super admin</span>{/if}</div>
+									<div class="truncate font-mono text-[9px] text-faint">{user.email}</div>
+								</div>
+								<span class="chip !py-0 text-[8px]">{user.provider ?? 'email'}</span>
+								<span class="font-mono text-[9px] text-faint">{user.referralCode ?? '—'}</span>
+								<span class="font-mono text-[9px] text-faint">{user.referredByCode ? `via ${user.referredByCode}` : 'direct'}</span>
+								<span class="chip !py-0 text-[8px]" class:chip-mint={user.planStatus === 'active'} class:chip-amber={user.planStatus !== 'active'}>{user.planStatus ?? 'unknown'}</span>
+								<span class="hidden font-mono text-[8px] text-faint md:inline">{user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleDateString('en-GB') : ''}</span>
+							</div>
+						{:else}
+							<div class="px-4 py-8 text-center text-[11px] text-faint">No accounts registered yet.</div>
+						{/each}
+					</div>
+				</section>
+
+				<section class="card mt-3 overflow-hidden">
+					<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+						<div>
 							<div class="text-[12.5px] font-semibold">Affiliate wallet ledger</div>
-							<div class="mt-0.5 text-[9.5px] text-faint">25% lifetime commission · direct sponsor · integer-kobo ledger · idempotent payments</div>
+							<div class="mt-0.5 text-[9.5px] text-faint">25% lifetime commission on Full Access subscription payments · direct sponsor · integer-kobo ledger · idempotent payments</div>
 						</div>
 						<span class="chip chip-mint !py-0.5 text-[8.5px]">{commissions.length} credits</span>
 					</div>
@@ -200,7 +230,7 @@
 									<div class="truncate text-[10.5px] font-medium">{entry.sponsorEmail ?? 'Unknown partner'}</div>
 									<div class="truncate font-mono text-[8.5px] text-faint">from {entry.buyerEmail ?? 'buyer'} · {entry.id ?? ''}</div>
 								</div>
-								<div class="hidden text-[10px] text-muted sm:block">sale {naira(entry.grossKobo)}</div>
+								<div class="hidden text-[10px] text-muted sm:block">payment {naira(entry.grossKobo)}</div>
 								<div class="text-right text-[11px] font-semibold text-mint">+{naira(entry.commissionKobo)}</div>
 								<div class="flex items-center justify-end gap-2">
 									<span class="chip !py-0 text-[8px]" class:chip-mint={entry.status === 'credited'} class:chip-amber={entry.status !== 'credited'}>{entry.status ?? 'local'}</span>

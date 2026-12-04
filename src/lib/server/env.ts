@@ -92,9 +92,9 @@ export const serverEnv = {
 	get ewinWalletToken(): string {
 		return env.EWIN_WALLET_TOKEN || env.EWIN_SERVICE_TOKEN || '';
 	},
-	/** Shared secret for the e-book payment webhook. */
-	get ebookPaymentSecret(): string {
-		return env.EBOOK_PAYMENT_WEBHOOK_SECRET || env.CRON_SECRET || '';
+	/** Shared secret for the subscription payment webhook (legacy name kept for compat). */
+	get paymentWebhookSecret(): string {
+		return env.PAYMENT_WEBHOOK_SECRET || env.EBOOK_PAYMENT_WEBHOOK_SECRET || '';
 	},
 	get affiliateCommissionPercent(): number {
 		return normalizeCommissionPercent(env.AFFILIATE_COMMISSION_PERCENT);

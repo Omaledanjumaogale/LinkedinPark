@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { activatePlan, notify } from '$lib/store.svelte';
-	import Icon from './Icon.svelte';
+		import Icon from './Icon.svelte';
 	import Logo from './Logo.svelte';
 
 	const features = [
@@ -61,11 +60,11 @@
 						</div>
 					</div>
 					<div class="mt-7">
-						<button class="btn btn-primary btn-lg w-full" onclick={() => { activatePlan(); notify('Full Access plan activated'); }}>
+						<a href="/checkout" class="btn btn-primary btn-lg w-full">
 							<Icon name="lock" size={15} /> Activate Full Access
-						</button>
+						</a>
 						<p class="mt-3 text-center text-[10.5px] leading-relaxed text-faint">
-							One ₦5,000 pass covers every module for 14 days. It does not auto-renew. Demo activation is instant and does not charge a card.
+							One ₦5,000 pass covers every module for 14 days. It does not auto-renew. Access opens the moment E-WIN confirms the payment for your account email.
 						</p>
 					</div>
 				</div>

@@ -32,7 +32,13 @@ export const GET: RequestHandler = async () => {
 			},
 			oauth: {
 				google: Boolean(serverEnv.googleClientId && serverEnv.googleClientSecret),
-				github: Boolean(serverEnv.githubClientId && serverEnv.githubClientSecret)
+				github: Boolean(serverEnv.githubClientId && serverEnv.githubClientSecret),
+				// Exact callback URLs the provider consoles must have registered,
+				// so redirect_uri_mismatch is diagnosable without source access.
+				callbacks: {
+					google: `${serverEnv.appBaseUrl}/api/auth/google/callback`,
+					github: `${serverEnv.appBaseUrl}/api/auth/github/callback`
+				}
 			},
 			linkedin: {
 				provider: 'composio',
@@ -46,7 +52,7 @@ export const GET: RequestHandler = async () => {
 				commissionPercent: serverEnv.affiliateCommissionPercent,
 				identityResolver: Boolean(serverEnv.ewinIdentityUrl),
 				centralWallet: Boolean(serverEnv.ewinWalletCreditUrl),
-				paymentWebhook: Boolean(serverEnv.ebookPaymentSecret)
+				paymentWebhook: Boolean(serverEnv.paymentWebhookSecret)
 			},
 			ecosystem: {
 				name: 'EWIN Project Ecosystem',

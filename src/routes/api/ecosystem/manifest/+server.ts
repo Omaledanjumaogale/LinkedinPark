@@ -17,7 +17,7 @@ export const GET: RequestHandler = ({ url }) => {
 		ecosystem: 'EWIN Project Ecosystem',
 		version: '1.3.0',
 		description:
-			'The enterprise LinkedIn growth operating system: research radar, voice-locked content studio with a scored review/rewrite pipeline, lead engine, profile lab, automations, analytics and a 25% lifetime e-book affiliate wallet.',
+			'The enterprise LinkedIn growth operating system: research radar, voice-locked content studio with a scored review/rewrite pipeline, lead engine, profile lab, automations, analytics and a 25% lifetime subscription affiliate wallet.',
 		urls: {
 			site: origin,
 			workspace: `${origin}/app`,
@@ -26,7 +26,7 @@ export const GET: RequestHandler = ({ url }) => {
 			sitemap: `${origin}/sitemap.xml`,
 			health: `${origin}/api/health`,
 			affiliate: `${origin}/api/affiliate/me`,
-			paymentWebhook: `${origin}/api/payments/ebook/complete`
+			paymentWebhook: `${origin}/api/payments/subscription/complete`
 		},
 		stack: {
 			framework: 'SvelteKit 2 + Svelte 5',
@@ -53,7 +53,7 @@ export const GET: RequestHandler = ({ url }) => {
 			'checkout:ewin',
 			'pwa:installable',
 			'offline:fallback',
-			'payments:ebook'
+			'payments:subscription'
 		],
 		accounts: 'E-WIN user ID linked — referrals and commission wallets reconcile with the central E-WIN platform.',
 		plan: { name: 'Full Access', price: 5000, currency: 'NGN', interval: '14 days', seats: 3 }

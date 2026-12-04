@@ -67,7 +67,10 @@ export function createWorkspace(user: { id?: string; name: string; email: string
 				price: plan.price,
 				currency: plan.currency,
 				interval: plan.interval,
-				status: 'active',
+				// RBAC: a fresh account is gated until the central E-WIN checkout
+				// confirms the ₦5,000 pass (payment webhook) or the viewer is the
+				// super admin, who has unlimited access without a pass.
+				status: 'locked',
 				renewal: renewal.toISOString().slice(0, 10),
 				seats: plan.seats,
 				seatsUsed: 1,

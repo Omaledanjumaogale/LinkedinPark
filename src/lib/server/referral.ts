@@ -4,12 +4,14 @@ import type { StoredUser } from '$lib/server/identity';
 import { commissionKoboFor } from '$lib/affiliate-rules';
 
 /**
- * Lifetime e-book affiliate ledger.
+ * Lifetime subscription affiliate ledger.
  *
  * Business rule: the direct sponsor of a paying account receives 25% of every
- * successful e-book payment, forever. Amounts are integer kobo so money is
- * never rounded through floating point. A payment id is idempotent: replaying
- * the same webhook can never credit twice.
+ * successful Full Access subscription payment (₦5,000 per 14-day pass, every
+ * renewal) made by that referred account, forever. There are no e-books in
+ * this product — commissions come from subscription payments only. Amounts
+ * are integer kobo so money is never rounded through floating point. A
+ * payment id is idempotent: replaying the same webhook can never credit twice.
  *
  * R2 is the ledger of record. The central E-WIN wallet is mirrored through a
  * durable outbox and retried by the cron dispatcher when the central service is
@@ -43,7 +45,8 @@ export type CommissionEntry = {
 	commissionKobo: number;
 	percent: number;
 	currency: 'NGN';
-	ebookId: string;
+	/** Product the buyer paid for — always a LinkedinPark Full Access subscription. */
+	productId: string;
 	source: string;
 	status: CommissionStatus;
 	createdAt: number;
@@ -69,7 +72,7 @@ export type PaymentRecord = {
 	buyerEmail: string | null;
 	grossKobo: number;
 	currency: 'NGN';
-	ebookId: string;
+	productId: string;
 	status: 'processing' | 'credited' | 'unattributed' | 'duplicate';
 	sponsorEwinUserId: string | null;
 	sponsorUserId: string | null;
@@ -273,8 +276,8 @@ async function creditCentralWallet(entry: CommissionEntry): Promise<{ ok: boolea
 				currency: 'NGN',
 				direction: 'credit',
 				reference: `LP-COMM-${entry.paymentId}`,
-				description: `LinkedinPark e-book affiliate commission (${entry.percent}%)`,
-				metadata: { paymentId: entry.paymentId, buyerEwinUserId: entry.buyerEwinUserId, ebookId: entry.ebookId }
+				description: `LinkedinPark subscription affiliate commission (${entry.percent}%) · ${entry.productId}`,
+				metadata: { paymentId: entry.paymentId, buyerEwinUserId: entry.buyerEwinUserId, productId: entry.productId }
 			}),
 			signal: AbortSignal.timeout(5_000)
 		});
@@ -320,7 +323,8 @@ export type PaymentInput = {
 	paymentId: string;
 	buyer: Pick<StoredUser, 'id' | 'email' | 'name' | 'ewinUserId' | 'referralCode' | 'referredByEwinUserId' | 'referredByCode' | 'ewinIdentitySource'>;
 	amountKobo: number;
-	ebookId: string;
+	/** Paid product id — a Full Access subscription pass. */
+	productId: string;
 	source?: string;
 };
 
@@ -348,7 +352,7 @@ async function finalizePayment(platform: App.Platform | undefined, record: Payme
 		commissionKobo: record.commissionKobo,
 		percent: record.percent,
 		currency: 'NGN',
-		ebookId: record.ebookId,
+		productId: record.productId,
 		source: record.source,
 		status: 'local',
 		createdAt: record.createdAt,
@@ -361,7 +365,7 @@ async function finalizePayment(platform: App.Platform | undefined, record: Payme
 	return credited;
 }
 
-export async function recordEbookPayment(platform: App.Platform | undefined, input: PaymentInput): Promise<PaymentRecord> {
+export async function recordSubscriptionPayment(platform: App.Platform | undefined, input: PaymentInput): Promise<PaymentRecord> {
 	const existing = await getJson<PaymentRecord>(platform, paymentKey(input.paymentId));
 	if (existing) {
 		// A crash between claiming the payment and writing the ledger leaves a
@@ -388,14 +392,14 @@ export async function recordEbookPayment(platform: App.Platform | undefined, inp
 		buyerEmail: input.buyer.email,
 		grossKobo: amountKobo,
 		currency: 'NGN',
-		ebookId: input.ebookId,
+		productId: input.productId,
 		status: 'processing',
 		sponsorEwinUserId: sponsor?.ewinUserId ?? null,
 		sponsorUserId: sponsor?.userId ?? null,
 		sponsorEmail: sponsor?.email ?? null,
 		commissionKobo,
 		percent,
-		source: input.source || 'ebook',
+		source: input.source || 'subscription',
 		createdAt: now
 	};
 

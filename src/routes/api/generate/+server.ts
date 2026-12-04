@@ -1,6 +1,8 @@
 import type { RequestHandler } from './$types';
 import { generateWithRouting } from '$lib/server/models';
 import { aiConfigured } from '$lib/server/llm';
+import { isAdminActor, resolveActor } from '$lib/server/auth';
+import { hasActiveEntitlement } from '$lib/server/entitlements';
 
 const json = (data: unknown, status = 200) =>
 	new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
@@ -29,7 +31,17 @@ type Payload = {
  * configured; otherwise the deterministic demo engine runs client-side and
  * this endpoint returns a pointer to it so the UI stays unchanged.
  */
-export const POST: RequestHandler = async ({ request, platform }) => {
+export const POST: RequestHandler = async ({ request, cookies, platform }) => {
+	// RBAC: generation consumes paid AI tokens, so it requires a signed session
+	// and, for non-super-admin accounts, an active Full Access subscription.
+	// The super admin has unlimited access across every feature.
+	const resolved = await resolveActor(cookies);
+	if ('error' in resolved) return json({ ok: false, error: resolved.error, code: resolved.code }, resolved.status);
+	const { actor } = resolved;
+	if (!isAdminActor(actor) && !(await hasActiveEntitlement(platform, actor.userId))) {
+		return json({ ok: false, error: 'Activate Full Access to run AI generation.', code: 'plan_required' }, 403);
+	}
+
 	let payload: Payload;
 	try {
 		payload = (await request.json()) as Payload;

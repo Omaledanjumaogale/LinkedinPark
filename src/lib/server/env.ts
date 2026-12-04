@@ -32,6 +32,9 @@ export const serverEnv = {
 	get superAdminName(): string {
 		return (env.SUPER_ADMIN_NAME || 'Omale Danjuma Ogale').trim();
 	},
+	get superAdminTitle(): string {
+		return (env.SUPER_ADMIN_TITLE || 'Founder / AI Consultant / Agentic Business Strategist').trim();
+	},
 	get superAdminPassword(): string {
 		return env.SUPER_ADMIN_PASSWORD || '';
 	},
@@ -107,6 +110,9 @@ export const serverEnv = {
 	},
 	get cronSecret(): string {
 		return env.CRON_SECRET || '';
+	},
+	get hubInstructionSecret(): string {
+		return env.HUB_INSTRUCTION_SECRET || '';
 	},
 	get appBaseUrl(): string {
 		return (env.APP_BASE_URL || publicEnv.PUBLIC_SITE_URL || 'http://localhost:4174').replace(/\/$/, '');

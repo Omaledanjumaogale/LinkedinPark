@@ -24,6 +24,12 @@ export const GET: RequestHandler = async () => {
 				provider: 'agnes',
 				configured: aiConfigured()
 			},
+			// §28/§31.3: registry summary. `configured` means credentials exist;
+			// verified availability is only ever proven by live provider calls.
+			models: {
+				configured: aiConfigured(),
+				routingPolicy: 'routing-v1'
+			},
 			oauth: {
 				google: Boolean(serverEnv.googleClientId && serverEnv.googleClientSecret),
 				github: Boolean(serverEnv.githubClientId && serverEnv.githubClientSecret)

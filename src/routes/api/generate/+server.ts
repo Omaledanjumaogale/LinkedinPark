@@ -1,5 +1,6 @@
 import type { RequestHandler } from './$types';
-import { generate, aiConfigured } from '$lib/server/llm';
+import { generateWithRouting } from '$lib/server/models';
+import { aiConfigured } from '$lib/server/llm';
 
 const json = (data: unknown, status = 200) =>
 	new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
@@ -28,7 +29,7 @@ type Payload = {
  * configured; otherwise the deterministic demo engine runs client-side and
  * this endpoint returns a pointer to it so the UI stays unchanged.
  */
-export const POST: RequestHandler = async ({ request }) => {
+export const POST: RequestHandler = async ({ request, platform }) => {
 	let payload: Payload;
 	try {
 		payload = (await request.json()) as Payload;
@@ -61,14 +62,19 @@ export const POST: RequestHandler = async ({ request }) => {
 		.filter(Boolean)
 		.join('\n');
 
-	const result = await generate(SYSTEM_PROMPT, brief);
-	if (!result.ok) {
+	// §28 — capability-aware model routing: registry selection, fallback
+	// chain and a traceable decision record. The trace contains only safe
+	// metadata (model ids, scores, reasons) — never prompts or credentials.
+	const routed = await generateWithRouting(platform, SYSTEM_PROMPT, brief, 'post.draft');
+	if (!routed.ok) {
 		return json(
 			{
 				ok: true,
 				mode: 'demo-fallback',
-				message: `AI provider unavailable (${result.error}); falling back to the demo engine.`,
-				topic: payload.topic
+				message: 'AI providers unavailable; falling back to the deterministic demo engine.',
+				topic: payload.topic,
+				modelDecision: routed.decision,
+				attempts: routed.attempts
 			},
 			200
 		);
@@ -77,9 +83,11 @@ export const POST: RequestHandler = async ({ request }) => {
 	return json({
 		ok: true,
 		mode: 'live',
-		provider: result.provider,
-		model: result.model,
+		provider: routed.provider,
+		model: routed.model,
+		modelDecision: routed.decision,
+		attempts: routed.attempts,
 		topic: payload.topic,
-		post: result.content
+		post: routed.content
 	});
 };

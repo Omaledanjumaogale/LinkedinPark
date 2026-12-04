@@ -186,7 +186,9 @@
 					<Icon name="plus" size={14} /> <span class="hidden sm:inline">New post</span>
 				</a>
 				{#if ui.admin}
-					<a href="/admin" class="btn btn-secondary btn-sm hidden sm:inline-flex" title="Open super-admin console">
+					<!-- §26: the switch stays discoverable on every device size; the
+						 label collapses to an icon on phones so nothing is obscured. -->
+					<a href="/admin" class="btn btn-secondary btn-sm" title="Open super-admin console" aria-label="Switch to Admin Console">
 						<Icon name="shield" size={13} /> <span class="hidden md:inline">Admin</span>
 					</a>
 				{/if}

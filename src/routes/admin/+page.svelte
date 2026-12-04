@@ -12,9 +12,6 @@
 
 	let email = $state('');
 	let password = $state('');
-	onMount(() => {
-		email = data.adminEmail ?? '';
-	});
 	let signingIn = $state(false);
 	const formError = $derived(($page.form as { message?: string } | null)?.message ?? '');
 
@@ -33,6 +30,51 @@
 			.trim();
 	const statValue = (key: string, value: unknown) =>
 		key.toLowerCase().includes('naira') ? '₦' + Number(value ?? 0).toLocaleString('en-NG') : Number(value ?? 0).toLocaleString('en-NG');
+
+	// Model Hub (§28.4) — registry, health, routing preview and controls.
+	type ModelRow = {
+		id: string; provider: string; label: string; apiModel: string; status: string;
+		pinned: boolean; capabilities: string[]; credentialRef: string;
+		health: { lastLatencyMs: number | null; lastCheckAt: number | null; consecutiveFailures: number; circuitOpenUntil: number };
+		usage: { calls: number; failures: number; latencyTotalMs: number; lastUsedAt: number };
+	};
+	type Hub = { policyVersion: string; durableStore: boolean; models: ModelRow[] };
+	let hub = $state<Hub | null>(null);
+	let hubError = $state('');
+	let hubBusy = $state('');
+
+	async function loadHub() {
+		hubError = '';
+		try {
+			const response = await fetch('/api/admin/models', { headers: { accept: 'application/json' } });
+			const data = (await response.json()) as Partial<Hub> & { ok?: boolean; error?: string };
+			if (!data.ok) hubError = data.error ?? 'Model Hub unavailable';
+			else hub = { policyVersion: data.policyVersion ?? 'routing-v1', durableStore: Boolean(data.durableStore), models: (data.models ?? []) as ModelRow[] };
+		} catch (error) {
+			hubError = String(error).slice(0, 120);
+		}
+	}
+
+	async function modelAction(id: string, action: 'enable' | 'disable' | 'pin' | 'unpin') {
+		hubBusy = `${id}:${action}`;
+		try {
+			const response = await fetch('/api/admin/models', {
+				method: 'PATCH',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ id, action })
+			});
+			if (!response.ok) hubError = `Action failed (HTTP ${response.status})`;
+		} catch (error) {
+			hubError = String(error).slice(0, 120);
+		}
+		hubBusy = '';
+		void loadHub();
+	}
+
+	onMount(() => {
+		email = data.adminEmail ?? '';
+		void loadHub();
+	});
 </script>
 
 <svelte:head><title>Super Admin · LinkedinPark</title></svelte:head>
@@ -88,7 +130,7 @@
 					<h1 class="text-[22px] font-semibold tracking-[-0.03em] sm:text-[26px]">Ecosystem control plane</h1>
 					<span class="chip chip-rose !py-0.5 text-[8.5px]">unlimited publishing</span>
 				</div>
-				<p class="mt-1.5 text-[12.5px] text-muted">{data.adminName} · live accounts, workspaces and audit trail from the R2 control plane.</p>
+				<p class="mt-1.5 text-[12.5px] text-muted">{data.adminName}{#if data.adminTitle} — {data.adminTitle}{/if} · live accounts, workspaces and audit trail from the R2 control plane.</p>
 
 				<div class="mt-6 grid gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
 					{#each Object.entries(stats) as [key, value]}
@@ -167,6 +209,61 @@
 							</div>
 						{:else}
 							<div class="px-4 py-8 text-center text-[11px] text-faint">No commissions yet. Share a partner link to open the first downline.</div>
+						{/each}
+					</div>
+				</section>
+
+				<section class="card mt-3 overflow-hidden">
+					<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+						<div>
+							<div class="text-[12.5px] font-semibold">Model Hub 🧠</div>
+							<div class="mt-0.5 text-[9.5px] text-faint">
+								Registry, health and routing · {hub?.policyVersion ?? 'routing-v1'} · capability-aware selection, fallback chain, circuit breaker
+							</div>
+						</div>
+						<div class="flex items-center gap-2">
+							<span class="chip chip-mint !py-0.5 text-[8.5px]">{hub?.models.length ?? 0} models</span>
+							<button class="btn btn-ghost btn-sm" onclick={() => void loadHub()}><Icon name="refresh" size={12} /> Refresh</button>
+						</div>
+					</div>
+					{#if hubError}
+						<div class="border-b border-line bg-amber/10 px-4 py-2 text-[10px] text-amber">{hubError}</div>
+					{/if}
+					{#if !hub?.durableStore}
+						<div class="border-b border-line bg-amber/10 px-4 py-2 text-[10px] text-amber">Durable store unavailable — the registry renders read-only and routing uses the deployment defaults.</div>
+					{/if}
+					<div class="divide-y divide-line">
+						{#each hub?.models ?? [] as model (model.id)}
+							<div class="grid grid-cols-1 gap-2 px-4 py-3 sm:grid-cols-[1.4fr_1fr_auto] sm:items-center">
+								<div class="min-w-0">
+									<div class="flex flex-wrap items-center gap-2">
+										<span class="text-[11.5px] font-semibold">{model.label}</span>
+										{#if model.pinned}<span class="chip chip-mint !py-0 text-[8px]">pinned</span>{/if}
+										<span class="chip !py-0 text-[8px]" class:chip-mint={model.status === 'active'} class:chip-amber={model.status !== 'active'}>{model.status}</span>
+										{#if model.health.circuitOpenUntil > Date.now()}
+											<span class="chip chip-rose !py-0 text-[8px]">circuit open</span>
+										{/if}
+									</div>
+									<div class="truncate font-mono text-[8.5px] text-faint">{model.provider} · {model.apiModel} · creds: {model.credentialRef}</div>
+								</div>
+								<div class="text-[10px] text-muted">
+									{model.usage.calls} calls · {model.usage.failures} failures
+									{#if model.health.lastLatencyMs !== null}· last {model.health.lastLatencyMs}ms{/if}
+									{#if model.usage.calls > 0}· {(100 * (1 - model.usage.failures / model.usage.calls)).toFixed(0)}% success{/if}
+								</div>
+								<div class="flex flex-wrap justify-end gap-1.5">
+									<button class="btn btn-ghost btn-sm !px-2" disabled={hubBusy === `${model.id}:pin`} onclick={() => void modelAction(model.id, model.pinned ? 'unpin' : 'pin')}>
+										<Icon name={model.pinned ? 'star' : 'star'} size={12} /> {model.pinned ? 'Unpin' : 'Pin'}
+									</button>
+									{#if model.status === 'active'}
+										<button class="btn btn-ghost btn-sm !px-2" disabled={hubBusy === `${model.id}:disable`} onclick={() => void modelAction(model.id, 'disable')}><Icon name="slash" size={12} /> Disable</button>
+									{:else}
+										<button class="btn btn-secondary btn-sm !px-2" disabled={hubBusy === `${model.id}:enable`} onclick={() => void modelAction(model.id, 'enable')}><Icon name="check" size={12} /> Enable</button>
+									{/if}
+								</div>
+							</div>
+						{:else}
+							<div class="px-4 py-8 text-center text-[11px] text-faint">No models configured on this deployment. Add AGNES_API_KEY (direct) or the Convex AI action.</div>
 						{/each}
 					</div>
 				</section>

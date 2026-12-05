@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "LinkedinPark — the enterprise LinkedIn growth operating system. One workspace for research, content, profile, leads and revenue.",
+  "description": "LinkedinPark \u2014 the enterprise LinkedIn growth operating system. One workspace for research, content, profile, leads and revenue.",
   "scripts": {
     "dev": "vite dev",
     "build": "vite build && node scripts/verify-static.mjs",
@@ -13,7 +13,8 @@
     "audit:width": "node scripts/mobile-audit.mjs",
     "convex:dev": "convex dev",
     "convex:deploy": "convex deploy",
-    "deploy": "npm run build && wrangler pages deploy .svelte-kit/cloudflare"
+    "deploy": "npm run build && wrangler pages deploy .svelte-kit/cloudflare",
+    "prebuild": "node -e \"require('fs').rmSync('.svelte-kit/output',{recursive:true,force:true})\""
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261129.1",

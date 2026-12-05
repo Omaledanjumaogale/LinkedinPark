@@ -17,7 +17,6 @@
 	type Workspace = { id?: string; name?: string; plan?: string; planStatus?: string; ownerEmail?: string; posts?: number; published?: number; onboarded?: boolean; lastSeen?: number };
 	type Audit = { actor?: string; action?: string; detail?: string; at?: number };
 	type Commission = { id?: string; sponsorEmail?: string; buyerEmail?: string; grossKobo?: number; commissionKobo?: number; percent?: number; status?: string; createdAt?: number };
-	type UserRow = { email?: string; name?: string; role?: string; provider?: string; referralCode?: string; referredByCode?: string | null; planStatus?: string; lastLoginAt?: number; createdAt?: number };
 	const workspaces = $derived((data.workspaces ?? []) as Workspace[]);
 	const audits = $derived((data.audits ?? []) as Audit[]);
 	const commissions = $derived((data.commissions ?? []) as Commission[]);
@@ -31,6 +30,48 @@
 			.trim();
 	const statValue = (key: string, value: unknown) =>
 		key.toLowerCase().includes('naira') ? '₦' + Number(value ?? 0).toLocaleString('en-NG') : Number(value ?? 0).toLocaleString('en-NG');
+
+	// Live user-state management — grant / extend / revoke Full Access and
+	// reset workspace snapshots, straight from the console.
+	type UserRow = { id?: string; email?: string; name?: string; role?: string; provider?: string; referralCode?: string; referredByCode?: string | null; planStatus?: string; lastLoginAt?: number; createdAt?: number; entitlement?: { status: string; expiresAt: number; renewals: number; paymentId: string } | null; workspaceName?: string | null; hasWorkspaceState?: boolean };
+	let liveUsers = $state<UserRow[]>([]);
+	let usersBusy = $state('');
+	let usersError = $state('');
+
+	async function loadUsers() {
+		usersError = '';
+		try {
+			const response = await fetch('/api/admin/users', { credentials: 'same-origin' });
+			const data = (await response.json().catch(() => ({}))) as { ok?: boolean; users?: UserRow[]; error?: string };
+			if (!response.ok || !data.ok) {
+				usersError = data.error ?? `Could not load users (HTTP ${response.status})`;
+				return;
+			}
+			liveUsers = data.users ?? [];
+		} catch (error) {
+			usersError = String(error).slice(0, 140);
+		}
+	}
+
+	async function userAction(userId: string | undefined, action: 'grant' | 'revoke' | 'resetWorkspace', days?: number) {
+		if (!userId) return;
+		usersBusy = `${userId}:${action}`;
+		usersError = '';
+		try {
+			const response = await fetch('/api/admin/users', {
+				method: 'PATCH',
+				headers: { 'content-type': 'application/json' },
+				credentials: 'same-origin',
+				body: JSON.stringify({ userId, action, days })
+			});
+			const data = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+			if (!response.ok || !data.ok) usersError = data.error ?? `Action failed (HTTP ${response.status})`;
+		} catch (error) {
+			usersError = String(error).slice(0, 140);
+		}
+		usersBusy = '';
+		void loadUsers();
+	}
 
 	// Model Hub (§28.4) — registry, health, routing preview and controls.
 	type ModelRow = {
@@ -75,7 +116,10 @@
 	// Reload the hub whenever the console transitions to authenticated — the
 	// first fetch (pre-sign-in) is expected to be unauthorized.
 	$effect(() => {
-		if (data.authed) void loadHub();
+		if (data.authed) {
+			void loadHub();
+			void loadUsers();
+		}
 	});
 	$effect(() => {
 		if (!email && data.adminEmail) email = data.adminEmail;
@@ -196,24 +240,28 @@
 							<div class="text-[12.5px] font-semibold">Users <span class="font-mono text-[8.5px] text-faint">· super-admin only</span></div>
 							<div class="mt-0.5 text-[9.5px] text-faint">Every registered account, its provider, referral chain and plan state. Only the super admin can see this view.</div>
 						</div>
-						<span class="chip !py-0.5 text-[8.5px]">{users.length} accounts</span>
+						<button class="btn btn-ghost btn-sm" onclick={() => void loadUsers()}><Icon name="refresh" size={12} /> Refresh</button>
 					</div>
+					{#if usersError}<div class="border-b border-line bg-amber/10 px-4 py-2 text-[10px] text-amber">{usersError}</div>{/if}
 					<div class="divide-y divide-line">
-						{#each users.slice(0, 20) as user (user.email)}
+						{#each liveUsers.slice(0, 25) as user (user.id)}
 							<div class="flex flex-wrap items-center gap-2 px-4 py-2.5 sm:flex-nowrap sm:gap-3">
 								<span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-ink/6 font-display text-[10px] font-semibold">{(user.name ?? '?').slice(0, 1)}</span>
 								<div class="min-w-0 flex-1">
 									<div class="truncate text-[11px] font-medium">{user.name ?? '—'} {#if user.role === 'admin'}<span class="chip chip-rose !py-0 text-[8px]">super admin</span>{/if}</div>
-									<div class="truncate font-mono text-[9px] text-faint">{user.email}</div>
+									<div class="truncate font-mono text-[9px] text-faint">{user.email} · {user.referralCode ?? '—'}{user.referredByCode ? ` · via ${user.referredByCode}` : ''}</div>
 								</div>
 								<span class="chip !py-0 text-[8px]">{user.provider ?? 'email'}</span>
-								<span class="font-mono text-[9px] text-faint">{user.referralCode ?? '—'}</span>
-								<span class="font-mono text-[9px] text-faint">{user.referredByCode ? `via ${user.referredByCode}` : 'direct'}</span>
-								<span class="chip !py-0 text-[8px]" class:chip-mint={user.planStatus === 'active'} class:chip-amber={user.planStatus !== 'active'}>{user.planStatus ?? 'unknown'}</span>
-								<span class="hidden font-mono text-[8px] text-faint md:inline">{user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleDateString('en-GB') : ''}</span>
+								<span class="chip !py-0 text-[8px]" class:chip-mint={user.planStatus === 'active'} class:chip-amber={user.planStatus !== 'active'}>{user.planStatus ?? 'none'}</span>
+								{#if user.entitlement}<span class="hidden font-mono text-[8px] text-faint lg:inline">until {new Date(user.entitlement.expiresAt).toLocaleDateString('en-GB')}</span>{/if}
+								<div class="flex shrink-0 gap-1.5">
+									<button class="btn btn-ghost btn-sm !px-2" disabled={usersBusy === `${user.id}:grant`} onclick={() => void userAction(user.id, 'grant', 14)}><Icon name="check" size={12} /> Grant 14d</button>
+									<button class="btn btn-ghost btn-sm !px-2" disabled={usersBusy === `${user.id}:revoke`} onclick={() => void userAction(user.id, 'revoke')}><Icon name="slash" size={12} /> Revoke</button>
+									<button class="btn btn-ghost btn-sm !px-2" disabled={usersBusy === `${user.id}:resetWorkspace`} onclick={() => void userAction(user.id, 'resetWorkspace')}><Icon name="refresh" size={12} /> Reset</button>
+								</div>
 							</div>
 						{:else}
-							<div class="px-4 py-8 text-center text-[11px] text-faint">No accounts registered yet.</div>
+							<div class="px-4 py-8 text-center text-[11px] text-faint">No accounts registered yet. Accounts appear here the moment anyone signs up.</div>
 						{/each}
 					</div>
 				</section>

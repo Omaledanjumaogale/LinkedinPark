@@ -1,5 +1,5 @@
 import type { Cookies } from '@sveltejs/kit';
-import { normalizeEmail, openToken, sealToken } from '$lib/server/identity';
+import { isSuperAdminEmail, normalizeEmail, openToken, readSession, sealToken } from '$lib/server/identity';
 import { serverEnv } from '$lib/server/env';
 
 /**
@@ -23,6 +23,19 @@ export async function verifyAdminToken(token: string | undefined): Promise<boole
 	if (typeof payload.exp !== 'number' || payload.exp * 1000 < Date.now()) return false;
 	if (!serverEnv.superAdminEmail) return false;
 	return normalizeEmail(payload.email ?? '') === serverEnv.superAdminEmail;
+}
+
+/**
+ * Unified super-admin verification for admin APIs: accept the short-lived
+ * console grant OR a valid user session belonging to the configured
+ * super-admin email. Without the session fallback the console looks signed in
+ * (the page accepts the user session) while every admin API returns 401 once
+ * the 12-hour console grant expires.
+ */
+export async function verifyAdminRequest(cookies: Cookies): Promise<boolean> {
+	if (await verifyAdminToken(cookies.get(ADMIN_COOKIE))) return true;
+	const session = await readSession(cookies.get(USER_COOKIE));
+	return Boolean(session && isSuperAdminEmail(session.email));
 }
 
 const cookieOptions = (maxAge: number) => ({

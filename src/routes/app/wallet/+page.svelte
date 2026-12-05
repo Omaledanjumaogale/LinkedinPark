@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import AppShell from '$lib/components/AppShell.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import { notify } from '$lib/store.svelte';
 
@@ -97,8 +96,7 @@
 
 <svelte:head><title>Affiliate Wallet · LinkedinPark</title></svelte:head>
 
-<AppShell>
-	<div class="mx-auto max-w-[1180px] px-4 pb-8 pt-4 sm:px-6 md:pt-6">
+<div class="mx-auto max-w-[1180px] px-4 pb-8 pt-4 sm:px-6 md:pt-6">
 		<div class="flex flex-wrap items-end justify-between gap-3">
 			<div>
 				<div class="font-mono text-[9px] uppercase tracking-[0.18em] text-mint">Lifetime partner programme</div>
@@ -250,4 +248,3 @@
 			<p class="mt-3 text-[9.5px] leading-relaxed text-faint">Payouts settle in NGN to your central E-WIN wallet. LinkedinPark keeps the local ledger of record and retries central sync automatically when the wallet service is unavailable.</p>
 		{/if}
 	</div>
-</AppShell>

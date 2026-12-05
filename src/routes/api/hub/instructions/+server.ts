@@ -2,7 +2,7 @@ import type { RequestHandler } from './$types';
 import { json } from '$lib/server/http';
 import { verifyHubSignature, validateAndStore, listInstructions, hubConfigured } from '$lib/server/hub';
 import { recordAudit } from '$lib/server/identity';
-import { verifyAdminToken, ADMIN_COOKIE } from '$lib/server/session';
+import { verifyAdminRequest } from '$lib/server/session';
 
 /**
  * POST /api/hub/instructions — signed instruction intake from the central
@@ -56,7 +56,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 export const GET: RequestHandler = async ({ cookies, platform }) => {
 	// RBAC: the instruction queue is internal control-plane data. Only the
 	// super admin may list it.
-	if (!(await verifyAdminToken(cookies.get(ADMIN_COOKIE)))) {
+	if (!(await verifyAdminRequest(cookies))) {
 		return json({ ok: false, error: 'Super-admin console session required.', code: 'admin_required' }, 401);
 	}
 	const instructions = await listInstructions(platform, 25);

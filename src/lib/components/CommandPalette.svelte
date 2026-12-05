@@ -5,20 +5,22 @@
 	import Icon from './Icon.svelte';
 
 	// §25: every navigation entry comes from the central emoji-first registry.
-	const routes = visibleNavItems({ authenticated: ui.authenticated, admin: ui.admin }).map((item) => ({
+	// Derived (not computed once) so entries appear the moment the session
+	// hydrates and the admin grant arrives.
+	const routes = $derived(visibleNavItems({ authenticated: ui.authenticated, admin: ui.admin }).map((item) => ({
 		label: item.label,
 		href: item.href,
 		icon: 'arrowRight',
 		group: item.group,
 		hint: item.hint,
 		emoji: item.emoji
-	}));
+	})));
 
 	type Item = { label: string; href?: string; icon: string; group: string; action?: () => void; hint?: string; emoji?: string };
 	const actions: Item[] = [
 		{ label: 'Reset my workspace', icon: 'refresh', group: 'Publish', action: () => resetWorkspace(), hint: 'Start from clean templates', emoji: '♻️' }
 	];
-	const items: Item[] = [...routes, ...actions];
+	const items = $derived([...routes, ...actions]);
 
 	let query = $state('');
 	let selected = $state(0);

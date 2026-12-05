@@ -1,5 +1,5 @@
 import type { RequestHandler } from './$types';
-import { verifyAdminToken, ADMIN_COOKIE } from '$lib/server/session';
+import { verifyAdminRequest } from '$lib/server/session';
 import { serverEnv } from '$lib/server/env';
 import { recordAudit } from '$lib/server/identity';
 import {
@@ -24,7 +24,7 @@ const json = (data: unknown, status = 200) =>
  *         keys never are. Every change writes an audit event.
  */
 export const GET: RequestHandler = async ({ cookies, platform }) => {
-	if (!(await verifyAdminToken(cookies.get(ADMIN_COOKIE)))) {
+	if (!(await verifyAdminRequest(cookies))) {
 		return json({ ok: false, error: 'Unauthorized.' }, 401);
 	}
 	const [records, usage] = await Promise.all([loadRegistry(platform), loadUsage(platform)]);
@@ -44,7 +44,7 @@ export const GET: RequestHandler = async ({ cookies, platform }) => {
 type PatchBody = { id?: string; action?: 'enable' | 'disable' | 'pin' | 'unpin' };
 
 export const PATCH: RequestHandler = async ({ cookies, platform, request }) => {
-	if (!(await verifyAdminToken(cookies.get(ADMIN_COOKIE)))) {
+	if (!(await verifyAdminRequest(cookies))) {
 		return json({ ok: false, error: 'Unauthorized.' }, 401);
 	}
 	const adminEmail = serverEnv.superAdminEmail || 'super-admin';

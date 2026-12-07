@@ -41,6 +41,9 @@ export const serverEnv = {
 	get sessionSecret(): string {
 		return env.ADMIN_SESSION_SECRET || 'linkedinpark-dev-session-secret';
 	},
+	get sessionSecretConfigured(): boolean {
+		return Boolean(env.ADMIN_SESSION_SECRET);
+	},
 	get agnesKey(): string {
 		return env.AGNES_API_KEY || '';
 	},
@@ -113,6 +116,19 @@ export const serverEnv = {
 	},
 	get hubInstructionSecret(): string {
 		return env.HUB_INSTRUCTION_SECRET || '';
+	},
+	/** GuruBot agent-OS connector (central E-WIN automation fabric). */
+	get gurubotHandoffUrl(): string {
+		return (env.GURUBOT_HANDOFF_URL || env.GURUBOT_API_URL || '').trim();
+	},
+	get gurubotToken(): string {
+		return env.GURUBOT_API_TOKEN || '';
+	},
+	get gurubotAgentId(): string {
+		return (env.GURUBOT_AGENT_ID || 'linkedinpark').trim();
+	},
+	get gurubotWorkspaceId(): string {
+		return (env.GURUBOT_WORKSPACE_ID || '').trim();
 	},
 	get appBaseUrl(): string {
 		return (env.APP_BASE_URL || publicEnv.PUBLIC_SITE_URL || 'http://localhost:4174').replace(/\/$/, '');

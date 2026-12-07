@@ -28,8 +28,8 @@ type Payload = {
  * POST /api/generate
  *
  * Generation pipeline: AGNES AI (via Convex action, then direct) when
- * configured; otherwise the deterministic demo engine runs client-side and
- * this endpoint returns a pointer to it so the UI stays unchanged.
+ * configured; otherwise the caller drafts with the deterministic on-device
+ * composer and this endpoint says so explicitly (`mode: local`).
  */
 export const POST: RequestHandler = async ({ request, cookies, platform }) => {
 	// RBAC: generation consumes paid AI tokens, so it requires a signed session
@@ -56,8 +56,8 @@ export const POST: RequestHandler = async ({ request, cookies, platform }) => {
 	if (!aiConfigured()) {
 		return json({
 			ok: true,
-			mode: 'demo',
-			message: 'No LLM provider configured; the deterministic demo engine generates client-side.',
+			mode: 'local',
+			message: 'No LLM provider is configured on this deployment; the on-device composer drafts locally.',
 			topic: payload.topic
 		});
 	}
@@ -82,8 +82,8 @@ export const POST: RequestHandler = async ({ request, cookies, platform }) => {
 		return json(
 			{
 				ok: true,
-				mode: 'demo-fallback',
-				message: 'AI providers unavailable; falling back to the deterministic demo engine.',
+				mode: 'local-fallback',
+				message: 'Configured AI providers are unreachable; the on-device composer drafts locally.',
 				topic: payload.topic,
 				modelDecision: routed.decision,
 				attempts: routed.attempts

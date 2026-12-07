@@ -113,12 +113,98 @@
 		void loadHub();
 	}
 
+	// Integration truth table — every flag comes from the live deployment.
+	type Integrations = {
+		checkedAt: number;
+		deployment: { branch: string | null; commit: string | null; url: string | null; environment: string };
+		store: { r2: boolean; authoritative: string };
+		convex: { configured: boolean; host: string | null; health: boolean; disabled: boolean; error: string | null; outbox: { queued: number; oldest: number | null } };
+		hub: { url: string; configured: boolean; channel: string; pendingInstructions: number; latest: { title: string; status: string; receivedAt: number } | null };
+		gurubot: { configured: boolean; endpointHost: string | null; agentId: string; workspaceId: string | null; missing: string[]; inbound: { configured: boolean }; lastHandoff: { at: number; ok: boolean; status: number | null; error: string | null } | null };
+		linkedin: { composioConfigured: boolean; webhookConfigured: boolean; cronConfigured: boolean; apiVersion: string };
+		payments: { webhookConfigured: boolean; commissionPercent: number; centralWalletConfigured: boolean; centralIdentityConfigured: boolean };
+		auth: { google: boolean; github: boolean; sessionSecretConfigured: boolean; superAdminConfigured: boolean };
+	};
+	let integrations = $state<Integrations | null>(null);
+	let integrationsError = $state('');
+	let integrationsBusy = $state(false);
+	let handoffBrief = $state('');
+	let handoffMessage = $state('');
+
+	async function loadIntegrations() {
+		integrationsBusy = true;
+		integrationsError = '';
+		try {
+			const response = await fetch('/api/admin/integrations', { headers: { accept: 'application/json' } });
+			const payload = (await response.json().catch(() => ({}))) as Integrations & { ok?: boolean; error?: string };
+			if (!response.ok || !payload.ok) integrationsError = payload.error ?? `Integration status failed (HTTP ${response.status})`;
+			else integrations = payload;
+		} catch (error) {
+			integrationsError = String(error).slice(0, 140);
+		} finally {
+			integrationsBusy = false;
+		}
+	}
+
+	async function sendHandoff() {
+		if (!handoffBrief.trim()) return;
+		integrationsBusy = true;
+		handoffMessage = '';
+		try {
+			const response = await fetch('/api/gurubot/handoff', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ brief: handoffBrief.trim(), context: { source: 'admin-console', workspace: data.adminEmail } })
+			});
+			const payload = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string; briefId?: string; status?: number | null };
+			handoffMessage = payload.ok
+				? `Handoff accepted · ${payload.briefId ?? 'brief'} · HTTP ${payload.status ?? 202}`
+				: payload.error ?? `Handoff failed (HTTP ${response.status})`;
+			if (payload.ok) handoffBrief = '';
+			void loadIntegrations();
+		} catch (error) {
+			handoffMessage = String(error).slice(0, 140);
+		} finally {
+			integrationsBusy = false;
+		}
+	}
+
+	const integrationRows = $derived.by(() => {
+		const i = integrations;
+		if (!i) return [];
+		return [
+			{ label: 'R2 data plane', ok: i.store.r2, detail: i.store.r2 ? 'Authoritative store bound · snapshots, sessions, ledger' : 'Binding linkedinpark_state missing — memory fallback only' },
+			{
+				label: 'Convex mirror',
+				ok: i.convex.health,
+				detail: i.convex.configured
+					? `${i.convex.host ?? 'deployment'} · ${i.convex.health ? 'reachable' : i.convex.disabled ? 'plan-disabled' : i.convex.error ?? 'unreachable'} · outbox ${i.convex.outbox.queued}`
+					: 'PUBLIC_CONVEX_URL not set'
+			},
+			{
+				label: 'E-WIN central hub',
+				ok: i.hub.configured,
+				detail: i.hub.configured ? `${i.hub.pendingInstructions} instruction(s) awaiting review · ${i.hub.channel}` : `Intake disabled — set HUB_INSTRUCTION_SECRET · ${i.hub.channel} reports configured:false`
+			},
+			{
+				label: 'GuruBot agent OS',
+				ok: i.gurubot.configured,
+				detail: i.gurubot.configured ? `Outbound handoff → ${i.gurubot.endpointHost} · agent ${i.gurubot.agentId}` : `Not configured — missing ${i.gurubot.missing.join(', ')}`
+			},
+			{ label: 'LinkedIn publishing', ok: i.linkedin.composioConfigured, detail: i.linkedin.composioConfigured ? `Composio · API ${i.linkedin.apiVersion} · webhook ${i.linkedin.webhookConfigured ? 'on' : 'off'}` : 'COMPOSIO_API_KEY / auth config not set' },
+			{ label: 'Payments & affiliate', ok: i.payments.webhookConfigured, detail: `${i.payments.commissionPercent}% commission · webhook ${i.payments.webhookConfigured ? 'on' : 'off'} · central wallet ${i.payments.centralWalletConfigured ? 'linked' : 'off'}` },
+			{ label: 'Auth providers', ok: i.auth.google || i.auth.github, detail: `Google ${i.auth.google ? 'on' : 'off'} · GitHub ${i.auth.github ? 'on' : 'off'} · session secret ${i.auth.sessionSecretConfigured ? 'set' : 'fallback'}` },
+			{ label: 'Deployment', ok: true, detail: `${i.deployment.environment} · ${i.deployment.branch ?? 'local'} · ${i.deployment.commit ?? 'no commit'}` }
+		];
+	});
+
 	// Reload the hub whenever the console transitions to authenticated — the
 	// first fetch (pre-sign-in) is expected to be unauthorized.
 	$effect(() => {
 		if (data.authed) {
 			void loadHub();
 			void loadUsers();
+			void loadIntegrations();
 		}
 	});
 	$effect(() => {
@@ -347,6 +433,78 @@
 							<div class="px-4 py-8 text-center text-[11px] text-faint">No models configured on this deployment. Add AGNES_API_KEY (direct) or the Convex AI action.</div>
 						{/each}
 					</div>
+				</section>
+
+				<section class="card mt-3 overflow-hidden">
+					<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+						<div>
+							<div class="flex items-center gap-2 text-[12.5px] font-semibold"><Icon name="link" size={14} class="text-mint" /> Integrations &amp; ecosystem</div>
+							<div class="mt-0.5 text-[10.5px] text-faint">Live configuration from this deployment. A channel is never shown as connected unless its credential exists and the probe succeeds.</div>
+						</div>
+						<div class="flex items-center gap-2">
+							{#if integrations}<span class="font-mono text-[8.5px] text-faint">{new Date(integrations.checkedAt).toLocaleTimeString('en-GB')}</span>{/if}
+							<button class="btn btn-ghost btn-sm" onclick={() => void loadIntegrations()} disabled={integrationsBusy}>
+								<Icon name="refresh" size={12} class={integrationsBusy ? 'animate-spin' : ''} /> Probe
+							</button>
+						</div>
+					</div>
+					{#if integrationsError}<div class="border-b border-line bg-amber/10 px-4 py-2 text-[10px] text-amber">{integrationsError}</div>{/if}
+					{#if !integrations && !integrationsError}
+						<div class="px-4 py-8 text-center text-[11px] text-faint">Probing deployment configuration…</div>
+					{:else if integrations}
+						<div class="grid sm:grid-cols-2 lg:grid-cols-4">
+							{#each integrationRows as row}
+								<div class="border-b border-line p-3.5 sm:[&:nth-child(odd)]:border-r lg:[&:nth-child(odd)]:border-r-0 lg:[&:not(:nth-child(4n))]:border-r">
+									<div class="flex items-start gap-2">
+										<span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full {row.ok ? 'bg-mint' : 'bg-amber'}"></span>
+										<span class="text-[12px] font-semibold">{row.label}</span>
+										<span class="chip !py-0 text-[8px]" class:chip-mint={row.ok} class:chip-amber={!row.ok}>{row.ok ? 'live' : 'attention'}</span>
+									</div>
+									<p class="mt-1.5 text-[10.5px] leading-relaxed text-muted">{row.detail}</p>
+								</div>
+							{/each}
+						</div>
+
+						<div class="grid gap-3 p-4 lg:grid-cols-[1fr_260px]">
+							<div>
+								<div class="flex flex-wrap items-center gap-2">
+									<span class="text-[12.5px] font-semibold">GuruBot handoff</span>
+									<span class="chip !py-0 text-[8px]" class:chip-mint={integrations.gurubot.configured} class:chip-amber={!integrations.gurubot.configured}>
+										{integrations.gurubot.configured ? 'outbound ready' : 'not configured'}
+									</span>
+									<span class="chip !py-0 text-[8px]" class:chip-mint={integrations.gurubot.inbound.configured} class:chip-amber={!integrations.gurubot.inbound.configured}>
+										inbound {integrations.gurubot.inbound.configured ? 'signed intake on' : 'off'}
+									</span>
+								</div>
+								<p class="mt-1 text-[10.5px] leading-relaxed text-muted">Send a bounded brief to the central agent OS. Inbound instructions arrive only through the HMAC-signed hub channel and queue for review — nothing executes automatically.</p>
+								{#if !integrations.gurubot.configured}
+									<div class="mt-2 flex flex-wrap gap-1">
+										{#each integrations.gurubot.missing as variable}<span class="chip !py-0 font-mono text-[8px]">{variable}</span>{/each}
+									</div>
+								{/if}
+								<textarea class="textarea mt-2 min-h-[68px]" bind:value={handoffBrief} maxlength={4000} placeholder="e.g. Review the Q3 publishing plan, flag policy conflicts and propose the next three experiments." disabled={!integrations.gurubot.configured}></textarea>
+								<div class="mt-2 flex flex-wrap items-center gap-2">
+									<button class="btn btn-primary btn-sm" onclick={() => void sendHandoff()} disabled={!integrations.gurubot.configured || integrationsBusy || !handoffBrief.trim()}>
+										<Icon name="send" size={12} /> Send brief
+									</button>
+									{#if handoffMessage}<span class="text-[10.5px] text-muted">{handoffMessage}</span>{/if}
+								</div>
+							</div>
+							<div class="rounded-lg border border-line bg-panel-2/60 p-3">
+								<div class="font-mono text-[9.5px] uppercase tracking-[0.14em] text-faint">Last handoff</div>
+								{#if integrations.gurubot.lastHandoff}
+									<div class="mt-1.5 flex items-center gap-1.5 text-[10.5px] font-medium">
+										<span class="h-1.5 w-1.5 rounded-full {integrations.gurubot.lastHandoff.ok ? 'bg-mint' : 'bg-rose'}"></span>
+										{integrations.gurubot.lastHandoff.ok ? 'Accepted' : 'Failed'}
+										<span class="font-mono text-[9.5px] text-faint">HTTP {integrations.gurubot.lastHandoff.status ?? '—'}</span>
+									</div>
+									<div class="mt-1 text-[9px] leading-relaxed text-muted">{new Date(integrations.gurubot.lastHandoff.at).toLocaleString('en-GB')}{#if integrations.gurubot.lastHandoff.error} · {integrations.gurubot.lastHandoff.error}{/if}</div>
+								{:else}
+									<p class="mt-1.5 text-[10.5px] leading-relaxed text-faint">No handoff recorded on this deployment.</p>
+								{/if}
+							</div>
+						</div>
+					{/if}
 				</section>
 
 				<div class="card mt-3 flex flex-wrap items-center justify-between gap-3 p-4">

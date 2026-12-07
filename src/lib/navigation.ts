@@ -98,3 +98,41 @@ export function visibleNavItems(viewer: { authenticated: boolean; admin: boolean
 		item.visibility === 'public' ? true : item.visibility === 'authed' ? viewer.authenticated : viewer.admin
 	);
 }
+
+/**
+ * Curated sidebar sections. The registry remains the only source of labels,
+ * emoji and hrefs; this map only decides which destinations belong together
+ * in the rail, so the shell never duplicates a hardcoded navigation list.
+ */
+const SIDEBAR_LAYOUT: { title: string; caption: string; hrefs: string[] }[] = [
+	{ title: 'Create', caption: 'Research to draft', hrefs: ['/app', '/app/studio', '/app/calendar', '/app/library'] },
+	{ title: 'Grow', caption: 'Signal to pipeline', hrefs: ['/app/radar', '/app/leads', '/app/analytics', '/app/profile', '/app/voice'] },
+	{
+		title: 'Operate',
+		caption: 'System and account',
+		hrefs: ['/app/agents', '/app/automations', '/app/frameworks', '/app/wallet', '/app/billing', '/app/settings']
+	}
+];
+
+export type SidebarSection = { title: string; caption: string; items: NavItem[] };
+
+export function sidebarSections(viewer: { authenticated: boolean; admin: boolean }): SidebarSection[] {
+	const visible = visibleNavItems(viewer);
+	return SIDEBAR_LAYOUT.map((section) => ({
+		title: section.title,
+		caption: section.caption,
+		items: section.hrefs
+			.map((href) => visible.find((item) => item.href === href))
+			.filter((item): item is NavItem => Boolean(item))
+	})).filter((section) => section.items.length > 0);
+}
+
+/** Five-tab mobile bar; the fifth tab opens the full rail. */
+export const MOBILE_NAV_HREFS = ['/app', '/app/studio', '/app/calendar', '/app/analytics'] as const;
+
+export function mobileNavItems(viewer: { authenticated: boolean; admin: boolean }): NavItem[] {
+	const visible = visibleNavItems(viewer);
+	return MOBILE_NAV_HREFS.map((href) => visible.find((item) => item.href === href)).filter(
+		(item): item is NavItem => Boolean(item)
+	);
+}

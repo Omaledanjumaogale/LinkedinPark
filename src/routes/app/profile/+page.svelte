@@ -6,11 +6,11 @@
 	import { auditProfile } from '$lib/engine';
 
 	const headlineFormulas = [
-		{ name: 'Outcome-first', formula: '[Outcome for buyer] · [Role, Company]', example: 'Helping B2B SaaS teams turn customer calls into roadmap decisions · Founder, Fieldnote', fit: 'Best when your outcome is measurable' },
-		{ name: 'Proof-first', formula: '[Credibility marker] · [Role, Company]', example: 'Customer researcher for 200+ B2B teams · Founder, Fieldnote', fit: 'Best when your track record opens doors' },
-		{ name: 'Curiosity hook', formula: '[Tension question] · [Role, Company]', example: 'Why smart B2B teams still ignore their own evidence · Founder, Fieldnote', fit: 'Best for top-of-funnel reach' },
-		{ name: 'Role + outcome', formula: '[Role] at [Company] · [Outcome]', example: 'Founder & CEO at Fieldnote · Research-to-decision systems for B2B SaaS', fit: 'Best for search and recruiters' },
-		{ name: 'Category creator', formula: '[Category you name] · [Role, Company]', example: 'Building the research-to-decision category · Founder, Fieldnote', fit: 'Best when the category is defensible' }
+		{ name: 'Outcome-first', formula: '[Outcome for buyer] · [Role, Company]', example: 'Helping B2B SaaS teams turn customer calls into roadmap decisions · Founder, [Company]', fit: 'Best when your outcome is measurable' },
+		{ name: 'Proof-first', formula: '[Credibility marker] · [Role, Company]', example: 'Customer researcher for 200+ B2B teams · Founder, [Company]', fit: 'Best when your track record opens doors' },
+		{ name: 'Curiosity hook', formula: '[Tension question] · [Role, Company]', example: 'Why smart B2B teams still ignore their own evidence · Founder, [Company]', fit: 'Best for top-of-funnel reach' },
+		{ name: 'Role + outcome', formula: '[Role] at [Company] · [Outcome]', example: 'Founder & CEO at [Company] · Research-to-decision systems for B2B SaaS', fit: 'Best for search and recruiters' },
+		{ name: 'Category creator', formula: '[Category you name] · [Role, Company]', example: 'Building the research-to-decision category · Founder, [Company]', fit: 'Best when the category is defensible' }
 	];
 
 	const ctas = [

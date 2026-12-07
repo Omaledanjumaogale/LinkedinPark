@@ -5,7 +5,7 @@ import { error } from '@sveltejs/kit';
 // route (e.g. /app/studio) and is prerendered by the root layout.
 export const prerender = false;
 
-// The demo runs entirely in the browser with seeded state. Any unmatched
+// The app renders client-side against the hydrated workspace snapshot. Any unmatched
 // workspace route is a genuine mistake, so show the SvelteKit error page.
 export function load({ params }) {
 	if (!params.slug) return {};

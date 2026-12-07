@@ -15,8 +15,8 @@
 	};
 	let {
 		body,
-		author = 'Maya Okafor',
-		role = 'Founder & CEO at Fieldnote · Research-to-decision systems for B2B SaaS',
+		author = 'Your profile',
+		role = 'Your headline · set it in Profile Lab',
 		time = '2h',
 		media = 'none',
 		stats = { reactions: 0, comments: 0, reposts: 0 },
@@ -65,7 +65,7 @@
 			{#if media === 'image'}
 				<div class="relative flex aspect-[1.91/1] items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_30%_20%,rgba(110,231,216,.18),transparent_55%),radial-gradient(ellipse_at_80%_80%,rgba(122,162,255,.16),transparent_50%)] p-6">
 					<div class="text-center">
-						<div class="font-mono text-[9px] uppercase tracking-[0.22em] text-mint/80">Fieldnote · Research loop</div>
+						<div class="font-mono text-[9px] uppercase tracking-[0.22em] text-mint/80">Your workspace · Research loop</div>
 						<div class="mt-3 font-display text-[22px] font-semibold leading-tight text-ink">Evidence → Decision → Learning</div>
 						<div class="mt-3 text-[11px] text-muted">A system, not a slide deck.</div>
 					</div>
@@ -89,7 +89,7 @@
 					<span class="grid h-10 w-10 place-items-center rounded-lg border border-ink/10 bg-ink/5 text-rose"><Icon name="source" size={18} /></span>
 					<div class="min-w-0">
 						<div class="truncate text-[12px] font-medium text-ink">Research-led growth playbook.pdf</div>
-						<div class="text-[10.5px] text-faint">8 pages · Fieldnote</div>
+						<div class="text-[10.5px] text-faint">8 pages · your attachment</div>
 					</div>
 				</div>
 			{/if}

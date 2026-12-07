@@ -1,178 +1,140 @@
 # LinkedinPark
 
-**The LinkedIn growth operating system.** One enterprise workspace that harmonises the strongest open-source LinkedIn engines — Content OS, LinkedIn Content Creator, LinkedIn Content Engine, Ai-LinkedIn-Engine, Catalyst's Linkedin-Engine framework pack and the LinkedIn Autonomous Content Creation Agentic System — into a single governed product.
+**The LinkedIn growth operating system.** One governed workspace that harmonises the strongest open LinkedIn engines — Content OS, LinkedIn Content Creator, LinkedIn Content Engine, Ai-LinkedIn-Engine, the Catalyst framework pack and the agentic content system — into a single product for founders and consultants.
 
-> **Plans:** Full Access **₦5,000 / 14 days** and Standard **₦10,000 / 14 days** (Nigerian Naira). Both include every module and are capped at **3 LinkedIn posts per rolling 24 hours**; Composio usage is billed to the deployment owner, never to the customer.
+> **Plans:** Full Access **₦5,000 / 14 days** and Standard **₦10,000 / 14 days** (Nigerian Naira). Both include every module and are capped at **3 LinkedIn posts per rolling 24 hours**. Composio usage is billed to the deployment owner, never to the customer.
 
 ---
 
 ## What it is
 
-LinkedinPark is a working SvelteKit + Tailwind application. It runs end-to-end in the browser with a seeded demo company (Fieldnote Studio), a deterministic seven-agent generation engine and a hard scoring gate — and when the backend is configured it syncs to Convex, generates with AGNES AI and pushes posts straight into LinkedIn.
+LinkedinPark is a production SvelteKit 2 + Svelte 5 application. Every workspace starts empty by design: no sample company, no demo accounts, no fabricated metrics. Templates, frameworks and agent definitions are reusable product content; identity, posts, leads, analytics and money are always the signed-in owner's real records.
 
-## Harmonised feature map
-
-| Source system | Adopted into LinkedinPark |
-| --- | --- |
-| `salim-ship-it/content-os` | Evidence-first workflow, voice profile, guardrails, pillars, creator analysis, sources & swipe files |
-| `AgriciDaniel/linkedin-content-creator` | Content calendar, scheduling, batch generation, carousel/document posts, hashtag panel, LinkedIn preview |
-| `tssarathi/linkedin-content-engine` | Research pipeline (GitHub analyser, supervisor, news, trends, fact checker, synthesiser) + strategist/copywriter/editor/optimizer content team |
-| `themubiin/Ai-LinkedIn-Engine` | Topic discovery, voice-aligned writing, AI visuals, scheduled publishing, human approval gate |
-| `VilhelmVooDoo/Linkedin-Engine` | Profile optimization playbook, hook/format library, lead scoring (5-dimension rubric), DM funnels, CTA playbooks |
-| `sarveshtalele/...agentic-system` | Ingestion pipeline (PDF/web/image/text), RAG (chunker, vector store, hybrid retriever), reviewer→rewrite score loop (threshold 86), graph memory |
+R2 is the store of record. Convex is an optional mirror with a durable retry outbox. When no AI provider is configured the on-device composer drafts locally and every surface says so instead of implying a live model.
 
 ## Live deployment
 
 | | |
 | --- | --- |
-| Production site | **https://linkedinpark.ewinproject.org** |
+| Production | **https://linkedinpark.ewinproject.org** |
 | Pages.dev | https://linkedinpark.pages.dev |
-| Backend (control plane) | Convex `efficient-dotterel-461` (eu-west-1) — accounts, sessions, entitlements, LinkedIn connection/page/publication mirrors (never provider tokens). *Status: Convex paused this deployment because the account exceeded free-plan limits; R2 stays authoritative, failed mirrors queue durably and drain automatically when Convex returns.* |
-| Bulk data plane | Cloudflare R2 `linkedinpark-state` bucket — per-user workspace snapshots via authenticated `/api/workspace/state` (free storage, zero egress, single-key overwrite) |
-| Identity | Stateless HMAC-signed `lp_session` cookie verified in the Worker; records in R2 under `identity/users/`. Convex is a non-authoritative mirror. |
-| Health | `/api/health` — Convex connectivity, AGNES AI, OAuth, admin console, affiliate wallet, ecosystem binding |
-| Super admin | `/admin` — credentials validated server-side, 12 h signed `lp_admin` session. Super admin has unlimited LinkedIn posting. |
-| Affiliate wallet | `/app/wallet` — 25% lifetime commission on every e-book sale in a user's direct downline, tracked to the central E-WIN user ID and mirrored to the E-WIN wallet |
-| Ecosystem manifest | `/api/ecosystem/manifest` |
-| LinkedIn publishing | Composio-hosted OAuth → Company Page publishing via `/api/linkedin/{connect,callback,status,pages,select,publish,schedule,cancel,disconnect,webhook}`. Posts use `POST /rest/posts` with an organisation author, `w_organization_social` + `r_organization_admin` scopes, a 3-per-24h quota, idempotent publication ledger and real post URN/permalink. Manual push (copy + composer) still works without credentials |
-| Durable queue | R2 outbox drained by an external scheduler hitting `POST /api/cron/dispatch` (header `x-cron-secret`) every 5 minutes, plus the authenticated `/api/linkedin/status?drain=1` opportunistic drain. `.github/workflows/linkedin-dispatch.yml` ships this five-minute schedule (set the `CRON_SECRET` repository secret) and also retries the queued Convex mirror and affiliate wallet credits |
-| Ecosystem hub | Part of the **EWIN Project Ecosystem** — registered in `Omaledanjumaogale/E_WIN_Project_Ecosystem` |
-
-**Sign-in:** Google and GitHub OAuth, exchanged directly in SvelteKit with a 30-day HMAC-signed session cookie. There is no demo identity in production. AGNES AI (`agnes-2.5-flash`) powers live generation with an automatic deterministic fallback; each user's workspace syncs through R2 with hash-gated, debounced writes — unchanged state never generates a backend write.
+| Control plane | Convex `efficient-dotterel-461` (eu-west-1) — accounts, entitlements and mirrors. When Convex is paused or over plan limits, R2 stays authoritative and mirrors queue durably. |
+| Data plane | Cloudflare R2 `linkedinpark-state` — per-user workspace snapshots, identity, LinkedIn state, affiliate ledger and outboxes |
+| Auth | Google + GitHub OAuth, PBKDF2 credentials, 30-day HMAC-signed `lp_session` cookie; R2 identity records |
+| Health | `/api/health` · integration truth table at `/admin` → Integrations |
+| Super admin | `/admin` — server-validated credentials, 12 h `lp_admin` grant or super-admin user session; unlimited posting |
+| Affiliate wallet | `/app/wallet` — 25% of each recorded Full Access payment from a direct downline, mirrored to the central E-WIN wallet |
+| Ecosystem | `/api/ecosystem/manifest`, registered in `Omaledanjumaogale/E_WIN_Project_Ecosystem` |
 
 ### Static-first request budget
 
-Built for Cloudflare Pages' shared Functions allowance: every public page is prerendered to a real HTML file and excluded from Worker invocation via `_routes.json`, so pure page loads never consume a Function request and the site keeps serving static shells + the recovery page even if the allowance is exhausted (Cloudflare fails open).
-
-| Static (prerendered, no Worker) | Dynamic (Worker-invoked) |
-| --- | --- |
-| `/`, `/login`, `/checkout`, `/onboarding` | `/api/*` — auth, OAuth callbacks, AI, LinkedIn, health, manifest, state sync |
-| `/app` + all module pages | `/admin`, `/admin/*` — cookie-gated super-admin console |
-| `/sitemap.xml`, `404.html` recovery page | `/app/*` unknown slugs — real 404 via the dynamic catch-all |
-
-`scripts/verify-static.mjs` runs as part of `npm run build` and fails the build if any static shell or the recovery page is missing, or if `_routes.json` no longer excludes page loads / include the protected paths.
-
-#### Post-deploy verification checklist
+Public pages are prerendered to real HTML and excluded from Worker invocation by `_routes.json`. `/api/*`, `/admin` and unknown `/app/*` slugs stay dynamic. `scripts/verify-static.mjs` fails the build if a static shell, the recovery page or the route exclusions go missing.
 
 ```bash
 BASE=https://linkedinpark.ewinproject.org
-# 1. static pages: 200 + text/html, no Worker needed
 for u in / /login /checkout /app /app/studio /app/billing; do curl -s -o /dev/null -w "%{http_code} %{content_type} $u\n" "$BASE$u"; done
-# 2. recovery page for unknown public routes (404 with navigation, not “Not Found”)
-curl -s "$BASE/no-such-page" | grep -q "Service temporarily limited" && echo "recovery page OK"
-# 3. protected backend still served by the Worker
- curl -s "$BASE/api/health" | grep -q '"status":"ok"' && echo "api OK"
-# 4. authenticated state sync (returns 401 without a session)
-curl -s -o /dev/null -w "%{http_code}
-" "$BASE/api/workspace/state"
-# 5. affiliate wallet API (returns 401 without a session)
-curl -s -o /dev/null -w "%{http_code}
-" "$BASE/api/affiliate/me"
+curl -s "$BASE/api/health" | head -c 400
+curl -s -o /dev/null -w "%{http_code}\n" "$BASE/api/workspace/state"
 ```
 
 ## Run it
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
 
-Open the printed URL.
-
-- Landing page → **Enter the live workspace**, or sign in at `/login`
-- Checkout: `/checkout` activates the ₦5,000 / 14-day Full Access pass; `/checkout?plan=standard` activates the ₦10,000 / 14-day Standard pass (simulated)
-- Workspace: `/app` — 13 full modules
+- Landing → **Enter the live workspace** or `/login`
+- Checkout → `/checkout` (Full Access) · `/checkout?plan=standard` (Standard)
+- Workspace → `/app` and its modules
 
 ### Quality checks
 
 ```bash
-npm run check     # svelte-check + TypeScript
-npm run build     # Cloudflare Pages build
-npm run preview
+npm test          # node test suite
+npm run check     # svelte-check, must be 0 errors / 0 warnings
+npm run build     # vite build + static route verification
+npm run audit:width
 ```
 
 ## Modules
 
 | Area | Capability |
 | --- | --- |
-| Command Center | Metrics, reach chart, focus queue, content queue, lead signals, profile summary |
-| Content Studio | Brief → 7-agent run → live trace → editor → preview → 4-dimension score gate → hooks → publish |
-| Research Radar | Trend velocity cards, daily research brief, source library with indexing, idea pipeline |
-| Calendar | Month/agenda views, scheduling modal, cadence, best windows, autopilot week planning |
-| Lead Engine | Pipeline + scored list, 5-dimension scoring, tiers, AI connection notes, stage advancement |
-| Profile Lab | Section audit with diagnosis/rewrite, headline formula lab, CTA playbook, featured sequencing |
-| Voice & Brand | Positioning, beliefs, pillars, banned words, guardrails, evidence approvals, cadence |
-| Library | Posts/ideas/sources with search, filters, duplication, CSV export |
-| Agent Roster | 12 specialists with models/tools/latency, run history, full traces, model routing |
-| Automations | 4 live automations, pause/resume, audit trail |
-| Analytics | Posts ranked by title and performance, reach/engagement/leads, CSV export, funnel, format performance, top hooks |
-| Frameworks | 20-item playbook library (hooks, formats, headlines, CTAs) |
-| Affiliate Wallet | Central E-WIN ID, lifetime referral link, direct downline, 25% commission ledger, automatic wallet sync |
-| Billing | ₦5,000 / 14-day Full Access pass, usage meters, invoices, seats |
-| Settings | Workspace, members/roles, integrations, audit trail, guardrails, workspace reset |
+| Command Center | Live metrics, focus queue, content queue, lead signals, profile summary |
+| Content Studio | Brief → agent run → live trace → editor → preview → score gate → hooks → publish |
+| Research Radar | Trend velocity, daily brief, indexed sources, idea pipeline |
+| Calendar | Month/agenda views, scheduling, cadence, best windows, autopilot week |
+| Lead Engine | Pipeline, 5-dimension scoring, tiers, AI notes, stage advancement |
+| Profile Lab | Section audit, headline lab, CTA playbook, featured sequencing |
+| Voice & Brand | Positioning, beliefs, pillars, banned words, guardrails, cadence |
+| Library | Posts, ideas and sources with search, filters, duplication and CSV export |
+| Agent Roster | 12 specialists with models, tools, latency, runs and traces |
+| Automations | Pause/resume live automations with an audit trail |
+| Analytics | Ranked posts, reach/engagement/leads, funnel, formats, hooks, CSV |
+| Frameworks | 20 playbooks: hooks, formats, headlines, CTAs |
+| Affiliate Wallet | Central E-WIN ID, permanent referral link, downline, 25% ledger |
+| Billing | Pass status, usage meters, invoices, seats, effective policy |
+| Settings | Workspace, members/roles, integrations, audit, guardrails, reset |
 
-## The pipeline
+## Integrations
+
+| Channel | Direction | Configuration | Honest state |
+| --- | --- | --- | --- |
+| E-WIN central hub | inbound signed instructions | `HUB_INSTRUCTION_SECRET` | Without it `POST /api/hub/instructions` returns `503 {configured:false}`; instructions queue for review and never auto-execute |
+| GuruBot agent OS | outbound handoff | `GURUBOT_HANDOFF_URL`, `GURUBOT_API_TOKEN` (optional `GURUBOT_AGENT_ID`, `GURUBOT_WORKSPACE_ID`) | `/api/gurubot/handoff` reports `configured:false` and refuses to send until both exist |
+| Convex | mirror + outbox | `PUBLIC_CONVEX_URL` | Health and queued count are probed live; R2 writes never depend on it |
+| Composio / LinkedIn | publish | `COMPOSIO_API_KEY`, `COMPOSIO_LINKEDIN_AUTH_CONFIG_ID`, `COMPOSIO_WEBHOOK_SECRET` | Connections and pages report disconnected until OAuth completes |
+| Payments | inbound webhook | `PAYMENT_WEBHOOK_SECRET` (`EBOOK_PAYMENT_WEBHOOK_SECRET` for the legacy alias) | HMAC required; idempotent on `paymentId` |
+| Central wallet | outbound credits | `EWIN_WALLET_CREDIT_URL`, `EWIN_WALLET_TOKEN` | Local ledger stays credited and retries through the outbox |
+
+`/admin` → **Integrations & ecosystem** probes all of the above on demand and links the last GuruBot handoff outcome. Configuration is never inferred from copy.
+
+## Affiliate policy
+
+Every account carries a permanent central E-WIN user id and an `CB-XXXXXXXX` code (legacy `LP-` codes still resolve). When a payment succeeds for a referred account, the direct sponsor is credited **25%** of the payment in integer kobo. The ledger is idempotent on `paymentId` and mirrored to the central wallet through a durable outbox.
 
 ```
-Ingestion → Cleaning → Keywords → Hybrid RAG retrieval
-→ Strategist → Copywriter → Reviewer (score gate ≥ 86)
-→ Rewrite Agent (max 2 iterations) → Optimizer → Human approval → Publish
+POST /api/payments/subscription/complete
+x-ewin-signature: <hex HMAC-SHA256 of the raw body>
+x-ewin-timestamp: <unix ms, optional>
+{ paymentId, buyerEmail | buyerEwinUserId, amountNaira | amountKobo, currency: "NGN", productId, status: "success" }
 ```
 
-Scoring follows the four-dimension rubric: Hook Power, Voice Authenticity, Value Density, Engagement Potential (0–25 each, 100 total).
+The legacy `/api/payments/ebook/complete` route is a signed compatibility alias for platforms that still emit `ebookId`; it records the same commission. E-book catalogue pricing and settlement are owned by the central E-WIN hub, not this application.
 
 ## Production stack
 
-- **SvelteKit 2 + Svelte 5** — application framework, runes-based reactivity
-- **Tailwind CSS 4** — design system (`src/app.css`)
-- **Cloudflare R2** — authoritative identity, workspace snapshots, LinkedIn publication state, affiliate ledger and outboxes
-- **Convex** — optional non-authoritative mirror (`convex/`); unavailable Convex never blocks auth or workspace saves
-- **AGNES AI** — `agnes-2.5-flash` with deterministic fallback
-- **Cloudflare Pages** — `@sveltejs/adapter-cloudflare`, `wrangler.toml`, custom domain `linkedinpark.ewinproject.org`
-- **OAuth** — direct Google + GitHub code exchange in SvelteKit
-- **Workspace state** — owner-scoped `linkedinpark.workspace.v3:<userId>` plus authenticated R2 sync
+- **SvelteKit 2 + Svelte 5** runes, **Tailwind CSS 4** design system (`src/app.css`)
+- **Cloudflare Pages** via `@sveltejs/adapter-cloudflare`, custom domain `linkedinpark.ewinproject.org`
+- **Cloudflare R2** authoritative store; **Convex** optional mirror
+- **AGNES AI** `agnes-2.5-flash` with deterministic on-device fallback
+- **Composio** LinkedIn OAuth + Company Page publishing (`w_organization_social`, `r_organization_admin`)
 
 ## Environment
 
-See `.env.example`. Demo mode has been removed. Provider keys are only needed for live generation, publishing and wallet settlement.
+See `.env.example` for the complete, sanitised list. Never commit real credentials. On Cloudflare Pages:
 
-Publishing requires `COMPOSIO_API_KEY`, `COMPOSIO_LINKEDIN_AUTH_CONFIG_ID`, `COMPOSIO_WEBHOOK_SECRET`, `APP_BASE_URL` and `CRON_SECRET`. On Cloudflare Pages add them with `npx wrangler pages secret put <NAME> --project-name linkedinpark`; `APP_BASE_URL` and `LINKEDIN_API_VERSION` are plain vars in `wrangler.toml`. The Composio auth config must grant `w_organization_social` and `r_organization_admin` (Community Management API) — `w_member_social` is never requested.
-
-`COMPOSIO_API_KEY` is the deployment owner's key: Composio usage and charges for hosted LinkedIn connections are billed to that account, not to customers. Customers pay only the one-time 14-day pass (Full Access ₦5,000 or Standard ₦10,000); both plans are capped at 3 LinkedIn posts per rolling 24 hours. The super admin account is exempt from that cap.
-
-### E-book affiliate compensation
-
-Every account carries the central E-WIN user ID. A new account can arrive through `/login?ref=LP-XXXXXXXX`; the direct sponsor is stored on the account permanently. When the central checkout sends a successful e-book payment to:
-
-```
-POST /api/payments/ebook/complete
-x-ewin-signature: <hex HMAC-SHA256>
-x-ewin-timestamp: <unix ms, optional>
+```bash
+npx wrangler pages secret put <NAME> --project-name linkedinpark
 ```
 
-with `{ paymentId, buyerEmail | buyerEwinUserId, amountNaira | amountKobo, currency: "NGN", ebookId, status: "success" }`, LinkedinPark credits the buyer's direct sponsor **25%** of the payment for life. The webhook is idempotent on `paymentId`; a replay never double-credits. Amounts are integer kobo.
-
-Set `EBOOK_PAYMENT_WEBHOOK_SECRET` to the HMAC secret. Set `EWIN_WALLET_CREDIT_URL` and `EWIN_WALLET_TOKEN` to mirror credits into the central E-WIN wallet. The wallet service must treat `reference` as an idempotency key (LinkedinPark sends `LP-COMM-<paymentId>`). If that service is down, the local ledger remains credited and a durable outbox retries every five minutes through `/api/cron/dispatch`, including commissions recorded before the wallet endpoint was configured. Set `EWIN_IDENTITY_RESOLVE_URL` to adopt the platform-wide user ID at sign-in; without it, a deterministic `EWIN-*` fallback is stored and marked `local` for later reconciliation.
+`APP_BASE_URL` and `LINKEDIN_API_VERSION` are plain vars in `wrangler.toml`. Rotating `ADMIN_SESSION_SECRET` signs every session out. `GURUBOT_HANDOFF_URL` must be the exact HTTPS endpoint that accepts the JSON brief — no path is guessed.
 
 ## Repository
 
 ```text
-src/routes/+page.svelte        # Marketing site
-src/routes/admin/              # Super-admin console (EWIN control plane)
-src/routes/api/auth/…          # Google/GitHub OAuth + session/logout
-src/routes/api/workspace/state # Authenticated per-user R2 workspace sync
-src/routes/api/affiliate/…     # Wallet summary and central-wallet retry
-src/routes/api/payments/ebook/  # Signed 25% commission webhook
-src/routes/api/linkedin/…      # Composio connect/callback, pages, publish, schedule, webhook
-src/routes/api/cron/dispatch   # Protected outbox, Convex-mirror and affiliate-wallet drain
-src/routes/login|checkout      # OAuth sign-in / plan activation
-src/routes/onboarding/         # 5-step workspace setup
-src/routes/app/…               # Workspace modules
-src/lib/engine.ts              # Generation, scoring, lead scoring, formatting
-src/lib/store.svelte.ts        # Reactive state, actions, persistence
-src/lib/data/seed.ts           # Product templates (no demo company data)
-src/lib/components/            # App shell, previews, traces, charts, modals
-convex/                        # Production schema + queries/mutations
+src/routes/+page.svelte             # marketing site
+src/routes/app/                     # workspace modules
+src/routes/admin/                   # super-admin control plane
+src/routes/api/                     # auth, generation, workspace, LinkedIn, hub, health
+src/lib/components/AppShell.svelte  # navigation shell, plan state, mobile bar
+src/lib/data/                       # empty-state seed + reusable templates
+src/lib/server/                     # R2, identity, sessions, payments, hub, GuruBot, models
+convex/                             # optional mirror functions
+scripts/                            # static verifier, mobile audit, admin password
+tests/                              # node:test suite
 ```
 
 © 2026 LinkedinPark. The LinkedIn growth operating system.

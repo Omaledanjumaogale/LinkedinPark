@@ -1,4 +1,4 @@
-import { planById, seedState } from '$lib/data/seed';
+import { createInitialState, planById } from '$lib/data/seed';
 import type { AppState } from '$lib/types';
 
 /**
@@ -37,11 +37,9 @@ function weekLabels(count: number): string[] {
 }
 
 export function createWorkspace(user: { id?: string; name: string; email: string }): AppState {
-	const base = structuredClone(seedState);
+	const base = createInitialState();
 	const firstName = user.name.split(/\s+/)[0] || 'Your';
 	const plan = planById('full');
-	const now = new Date();
-	const renewal = new Date(now.getTime() + plan.days * 86_400_000);
 	const hue = hueFor(user.email);
 	const ownerName = user.name || user.email.split('@')[0];
 
@@ -49,7 +47,7 @@ export function createWorkspace(user: { id?: string; name: string; email: string
 
 	return {
 		...base,
-		version: 3,
+		version: base.version,
 		onboarded: false,
 		frameworkConfiguredAt: null,
 		workspace: {
@@ -71,7 +69,8 @@ export function createWorkspace(user: { id?: string; name: string; email: string
 				// confirms the ₦5,000 pass (payment webhook) or the viewer is the
 				// super admin, who has unlimited access without a pass.
 				status: 'locked',
-				renewal: renewal.toISOString().slice(0, 10),
+				// No renewal date exists until the central checkout confirms payment.
+				renewal: '',
 				seats: plan.seats,
 				seatsUsed: 1,
 				usage: [

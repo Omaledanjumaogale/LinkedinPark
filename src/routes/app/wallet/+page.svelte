@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import { notify } from '$lib/store.svelte';
 
 	type Entry = {
@@ -96,15 +97,15 @@
 
 <svelte:head><title>Affiliate Wallet · LinkedinPark</title></svelte:head>
 
-<div class="mx-auto max-w-[1180px] px-4 pb-8 pt-4 sm:px-6 md:pt-6">
-		<div class="flex flex-wrap items-end justify-between gap-3">
-			<div>
-				<div class="font-mono text-[9px] uppercase tracking-[0.18em] text-mint">Lifetime partner programme</div>
-				<h1 class="mt-1 text-[24px] font-semibold tracking-[-0.035em] sm:text-[30px]">Affiliate wallet</h1>
-				<p class="mt-1 max-w-xl text-[12px] leading-relaxed text-muted">25% of every Full Access subscription payment from your downline — the ₦5,000 pass and every renewal — credited automatically, for life.</p>
-			</div>
-			<button class="btn btn-secondary btn-sm" onclick={load} disabled={loading}><Icon name="refresh" size={13} class={loading ? 'animate-spin' : ''} /> Refresh</button>
-		</div>
+<PageHeader
+		eyebrow="Lifetime partner programme"
+		title="Affiliate wallet"
+		description="25% of every Full Access payment recorded for your downline — the ₦5,000 pass and renewals — credited in NGN by the central E-WIN ledger. Payouts land in your E-WIN wallet when the central connection is live."
+	>
+		{#snippet actions()}
+			<button class="btn btn-secondary btn-sm" onclick={load} disabled={loading}><Icon name="refresh" size={13} class={loading ? 'animate-spin' : ''} /> Refresh ledger</button>
+		{/snippet}
+	</PageHeader>
 
 		{#if loading}
 			<div class="mt-5 grid gap-3 sm:grid-cols-3">
@@ -247,4 +248,3 @@
 
 			<p class="mt-3 text-[9.5px] leading-relaxed text-faint">Payouts settle in NGN to your central E-WIN wallet. LinkedinPark keeps the local ledger of record and retries central sync automatically when the wallet service is unavailable.</p>
 		{/if}
-	</div>

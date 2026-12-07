@@ -7,7 +7,7 @@ import { serverEnv } from '$lib/server/env';
  * Composio owns the LinkedIn OAuth application and stores the provider tokens;
  * this application never receives or persists a LinkedIn access token. Every
  * call is scoped to an immutable userId (the Convex users._id in production,
- * a signed demo id while demo mode is on).
+ * the signed local user id in development).
  */
 
 export type ComposioState = {

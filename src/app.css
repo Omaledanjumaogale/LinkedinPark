@@ -30,9 +30,31 @@
 	--color-overlay: rgba(15, 23, 42, 0.05);
 
 	--font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
-	--font-display: 'Inter Tight', 'Inter', ui-sans-serif, system-ui, sans-serif;
-	--font-serif: 'Newsreader', ui-serif, Georgia, serif;
+	--font-display: 'Sora', 'Inter', ui-sans-serif, system-ui, sans-serif;
+	--font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
 	--font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+	/* Modular type scale — every surface reads from these steps. */
+	--text-2xs: 10px;
+	--text-2xs--line-height: 1.35;
+	--text-xs: 11.5px;
+	--text-xs--line-height: 1.45;
+	--text-sm: 12.5px;
+	--text-sm--line-height: 1.5;
+	--text-base: 14px;
+	--text-base--line-height: 1.6;
+	--text-lg: 16px;
+	--text-lg--line-height: 1.5;
+	--text-xl: 20px;
+	--text-xl--line-height: 1.35;
+	--text-2xl: 26px;
+	--text-2xl--line-height: 1.2;
+	--text-3xl: 32px;
+	--text-3xl--line-height: 1.12;
+	--text-4xl: 42px;
+	--text-4xl--line-height: 1.05;
+	--text-5xl: 56px;
+	--text-5xl--line-height: 1;
 
 	--radius-xl2: 20px;
 	--shadow-glow: 0 0 0 1px rgba(10, 127, 116, 0.16), 0 24px 70px -30px rgba(10, 127, 116, 0.22);
@@ -95,6 +117,10 @@
 		background: var(--color-canvas);
 		color: var(--color-ink);
 		font-family: var(--font-sans);
+		font-size: 15px;
+		line-height: 1.55;
+		font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'ss01';
+		text-rendering: optimizeLegibility;
 		-webkit-font-smoothing: antialiased;
 		scroll-behavior: smooth;
 	}
@@ -131,7 +157,12 @@
 	h3,
 	h4 {
 		font-family: var(--font-display);
-		letter-spacing: -0.02em;
+		letter-spacing: -0.025em;
+		font-weight: 600;
+		line-height: 1.15;
+	}
+	p {
+		text-wrap: pretty;
 	}
 	a {
 		color: inherit;
@@ -178,7 +209,7 @@
 		background: linear-gradient(180deg, var(--card-top), transparent);
 		background-color: var(--color-panel);
 		border: 1px solid var(--color-line);
-		border-radius: 16px;
+		border-radius: 18px;
 	}
 	.card-raised {
 		background: linear-gradient(180deg, var(--card-top-strong), transparent);
@@ -210,11 +241,14 @@
 		align-items: center;
 		justify-content: center;
 		gap: 8px;
-		border-radius: 10px;
-		font-weight: 500;
+		border-radius: 11px;
+		font-family: var(--font-sans);
+		font-weight: 600;
 		font-size: 13.5px;
+		letter-spacing: -0.01em;
 		line-height: 1;
-		padding: 11px 16px;
+		min-height: 40px;
+		padding: 11px 17px;
 		border: 1px solid transparent;
 		cursor: pointer;
 		transition:
@@ -296,10 +330,12 @@
 		width: 100%;
 		background: var(--surface-input);
 		border: 1px solid var(--color-line);
-		border-radius: 10px;
+		border-radius: 11px;
 		color: var(--color-ink);
-		font-size: 13.5px;
-		padding: 10px 12px;
+		font-family: var(--font-sans);
+		font-size: 14px;
+		min-height: 42px;
+		padding: 11px 13px;
 		transition:
 			border-color 150ms ease,
 			background-color 150ms ease,
@@ -407,10 +443,12 @@
 	.nav-item {
 		display: flex;
 		align-items: center;
-		gap: 10px;
-		padding: 8px 10px;
-		border-radius: 8px;
+		gap: 9px;
+		padding: 6px 9px;
+		border-radius: 9px;
 		font-size: 13px;
+		font-weight: 500;
+		line-height: 1.25;
 		color: var(--color-muted);
 		transition:
 			background-color 140ms ease,
@@ -427,9 +465,10 @@
 	}
 	.section-title {
 		font-family: var(--font-display);
-		font-size: 18px;
+		font-size: 17px;
 		font-weight: 600;
-		letter-spacing: -0.02em;
+		letter-spacing: -0.025em;
+		line-height: 1.25;
 	}
 	.metric-up {
 		color: var(--color-success);
@@ -530,6 +569,91 @@
 		color: var(--color-ink);
 		border-color: var(--color-line-strong);
 		background: var(--color-panel-2);
+	}
+
+	/* ── Brand + layout primitives ─────────────────────────────────────── */
+	.brand-mark {
+		display: grid;
+		place-items: center;
+		border-radius: 12px;
+		background: linear-gradient(145deg, #0f766e, #0b3b5c 60%, #101a2b);
+		color: #eafffb;
+		font-family: var(--font-display);
+		font-weight: 700;
+		letter-spacing: -0.05em;
+		box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 10px 24px -14px rgba(13, 148, 136, 0.8);
+	}
+	.brand-wordmark {
+		font-family: var(--font-display);
+		font-weight: 600;
+		letter-spacing: -0.045em;
+		line-height: 1;
+	}
+	.eyebrow {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		font-family: var(--font-mono);
+		font-size: 10.5px;
+		font-weight: 500;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--color-mint);
+	}
+	.eyebrow::before {
+		content: '';
+		width: 5px;
+		height: 5px;
+		border-radius: 999px;
+		background: currentColor;
+	}
+	.page-wrap {
+		width: 100%;
+		max-width: 1320px;
+		margin-inline: auto;
+	}
+	.panel {
+		border: 1px solid var(--color-line);
+		background: var(--color-panel);
+		border-radius: 18px;
+	}
+	.panel-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		padding: 15px 18px;
+		border-bottom: 1px solid var(--color-line);
+	}
+	.nav-emoji {
+		display: grid;
+		place-items: center;
+		width: 23px;
+		height: 23px;
+		flex: 0 0 23px;
+		border-radius: 7px;
+		background: var(--surface-inset);
+		font-size: 12px;
+		line-height: 1;
+	}
+	.nav-item.active .nav-emoji {
+		background: color-mix(in srgb, var(--color-mint) 18%, transparent);
+	}
+	.table-head {
+		font-family: var(--font-mono);
+		font-size: 10px;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--color-faint);
+	}
+	.metric-value {
+		font-family: var(--font-display);
+		font-variant-numeric: tabular-nums;
+		font-weight: 600;
+		letter-spacing: -0.04em;
+	}
+	.prose-tight p + p {
+		margin-top: 0.85em;
 	}
 }
 

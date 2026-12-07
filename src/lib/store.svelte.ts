@@ -1,6 +1,6 @@
 import { browser } from '$app/environment';
 import { goto } from '$app/navigation';
-import { planById, seedState } from '$lib/data/seed';
+import { createInitialState, planById, STATE_VERSION } from '$lib/data/seed';
 import { createWorkspace } from '$lib/data/workspace';
 import { generatePost, recomputeProfile, scoreLead, uid } from '$lib/engine';
 import { pullWorkspaceState, pushWorkspaceState, registerEcosystemInstance, stateFingerprint, syncConfigured } from '$lib/sync';
@@ -41,7 +41,7 @@ function loadFor(user: SessionUser): AppState | null {
 		const raw = localStorage.getItem(stateKey(user.id));
 		if (!raw) return null;
 		const parsed = JSON.parse(raw) as AppState;
-		if (!parsed || parsed.version !== seedState.version) return null;
+		if (!parsed || parsed.version !== STATE_VERSION) return null;
 		if (parsed.workspace?.ownerId && parsed.workspace.ownerId !== user.id) return null;
 		return { ...createWorkspace(user), ...parsed, workspace: { ...createWorkspace(user).workspace, ...parsed.workspace } };
 	} catch {
@@ -49,7 +49,7 @@ function loadFor(user: SessionUser): AppState | null {
 	}
 }
 
-export const app = $state<AppState>(clone(seedState));
+export const app = $state<AppState>(clone(createInitialState()));
 
 export const ui = $state({
 	commandOpen: false,
@@ -58,7 +58,7 @@ export const ui = $state({
 	authenticated: false,
 	user: null as SessionUser | null,
 	admin: false,
-	planActive: true,
+	planActive: false,
 	planExpiresAt: null as number | null,
 	toast: null as { message: string; tone: 'mint' | 'rose' | 'amber' | 'blue' } | null,
 	studioSeed: null as null | { topic: string; format?: PostFormat }
@@ -144,7 +144,7 @@ export async function hydrate(): Promise<void> {
 		const remote = await pullWorkspaceState();
 		if (remote.available && remote.state && typeof remote.state === 'object') {
 			const remoteState = remote.state as AppState;
-			if (remoteState.version === seedState.version) {
+			if (remoteState.version === STATE_VERSION) {
 				Object.assign(app, remoteState);
 				lastPushedFingerprint = stateFingerprint(remoteState);
 			}
@@ -611,5 +611,5 @@ export function toggleAutomation(id: string): void {
 }
 
 export function syncConvexHint(): void {
-	notify('Demo state is local. Connect PUBLIC_CONVEX_URL to sync across devices.', 'amber');
+	notify('Saved on this device. Cloud sync activates when the deployment has PUBLIC_CONVEX_URL configured.', 'amber');
 }

@@ -5,7 +5,7 @@ import { callConvexAction } from '$lib/server/convex';
  * LLM access. Priority order:
  *  1. Convex AI action (AGNES AI, configured with deployment env vars)
  *  2. Direct AGNES AI call from the Pages runtime (server env)
- *  3. Caller falls back to the deterministic local engine (demo mode)
+ *  3. Caller falls back to the deterministic on-device composer
  */
 
 export type LlmResult = {
@@ -52,7 +52,7 @@ export async function generate(system: string, user: string): Promise<LlmResult>
 		}
 	}
 
-	return { ok: false, provider: 'none', error: 'No LLM provider reachable; use the deterministic demo engine' };
+	return { ok: false, provider: 'none', error: 'No LLM provider reachable; the on-device composer will draft locally' };
 }
 
 export function aiConfigured(): boolean {

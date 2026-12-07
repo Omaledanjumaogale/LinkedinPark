@@ -103,15 +103,15 @@
 							<span class="h-2 w-2 rounded-full bg-mint/60"></span>
 						</div>
 						<div class="mx-auto flex items-center gap-1.5 rounded-md border border-line bg-panel-2 px-3 py-1 font-mono text-[9px] text-faint">
-							<Icon name="lock" size={9} /> app.linkedinpark.io/command-center
+							<Icon name="lock" size={9} /> linkedinpark.ewinproject.org/app
 						</div>
 						<div class="w-10"></div>
 					</div>
 					<div class="grid grid-cols-1 md:grid-cols-[176px_1fr]">
 						<aside class="hidden border-r border-line bg-panel p-3 md:block">
 							<div class="mb-5 flex items-center gap-2 px-1">
-								<span class="grid h-5 w-5 place-items-center rounded-md bg-gradient-to-br from-mint/30 to-blue/20 font-display text-[9px] font-bold text-mint">F</span>
-								<span class="text-[10px] font-medium">Fieldnote Studio</span>
+								<span class="grid h-5 w-5 place-items-center rounded-md bg-gradient-to-br from-mint/30 to-blue/20 font-display text-[9px] font-bold text-mint">L</span>
+								<span class="text-[10px] font-medium">Your workspace</span>
 							</div>
 							{#each [['home', 'Command Center', true], ['studio', 'Content Studio'], ['radar', 'Research Radar'], ['leads', 'Lead Engine'], ['calendar', 'Calendar'], ['chart', 'Analytics']] as [icon, label, on]}
 								<div class={['mb-0.5 flex items-center gap-2 rounded-md px-2 py-1.5 text-[9.5px]', on ? 'bg-mint/10 text-ink' : 'text-faint']}>
@@ -122,10 +122,10 @@
 						<div class="min-w-0 p-3 sm:p-4">
 							<div class="flex items-center justify-between gap-2">
 								<div>
-									<div class="font-mono text-[8px] uppercase tracking-[0.16em] text-faint">Good morning, Maya</div>
+									<div class="font-mono text-[8px] uppercase tracking-[0.16em] text-faint">Good morning, founder</div>
 									<div class="mt-0.5 font-display text-[13px] font-semibold md:text-[15px]">Your growth system is compounding.</div>
 								</div>
-								<span class="chip chip-mint !py-0.5 text-[8.5px]">Live pipeline</span>
+								<span class="chip !py-0.5 text-[8.5px]" title="Illustrative product preview">Illustrative data</span>
 							</div>
 							<div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
 								{#each [['Reach', '74.6k', '+22%', 'text-mint'], ['Post score', '92', 'median', 'text-blue'], ['Qualified leads', '84', '+18%', 'text-lime'], ['Meetings', '17', 'this month', 'text-amber']] as [label, value, note, tone]}
@@ -159,10 +159,10 @@
 								</div>
 								<div class="rounded-lg border border-line bg-panel-2 p-2.5">
 									<div class="flex items-center gap-1.5">
-										<span class="grid h-5 w-5 place-items-center rounded-full bg-mint/15 font-display text-[7px] font-bold text-mint">MO</span>
+										<span class="grid h-5 w-5 place-items-center rounded-full bg-mint/15 font-display text-[7px] font-bold text-mint">YP</span>
 										<div>
-											<div class="text-[8px] font-medium">Maya Okafor</div>
-											<div class="text-[6.5px] text-faint">Founder & CEO at Fieldnote</div>
+											<div class="text-[8px] font-medium">Your next post</div>
+											<div class="text-[6.5px] text-faint">Draft · review pending</div>
 										</div>
 									</div>
 									<div class="mt-2 text-[7.5px] leading-[1.55] text-ink">
@@ -180,7 +180,7 @@
 				</div>
 			</div>
 			<div class="mt-3 flex items-center justify-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-faint">
-				<Icon name="shieldCheck" size={11} class="text-mint" /> Human approval at every publishing gate
+				<Icon name="shieldCheck" size={11} class="text-mint" /> Illustrative workspace · human approval at every publishing gate
 			</div>
 		</div>
 

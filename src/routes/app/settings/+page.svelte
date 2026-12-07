@@ -19,24 +19,7 @@
 	let inviteEmail = $state('');
 	let inviteRole = $state<'Owner' | 'Admin' | 'Editor' | 'Analyst'>('Editor');
 
-	const integrations = [
-		{ name: 'OpenAI', desc: 'Research + scoring models', status: 'Connected', tone: 'mint', icon: 'brain' },
-		{ name: 'Anthropic', desc: 'Voice-locked writing', status: 'Connected', tone: 'mint', icon: 'brain' },
-		{ name: 'Google Gemini', desc: 'Strategy + packaging', status: 'Connected', tone: 'mint', icon: 'brain' },
-		{ name: 'Serper', desc: 'News research', status: 'Ready', tone: 'blue', icon: 'globe' },
-		{ name: 'Exa', desc: 'Semantic trend search', status: 'Ready', tone: 'blue', icon: 'radar' },
-		{ name: 'Tavily', desc: 'Fact-checking', status: 'Ready', tone: 'blue', icon: 'shieldCheck' },
-		{ name: 'GitHub', desc: 'Repository analysis + OAuth sign-in', status: 'Connected', tone: 'mint', icon: 'source' },
-		{ name: 'EWIN Ecosystem', desc: 'Central identity + app registry', status: 'Connected', tone: 'violet', icon: 'layers' }
-	];
-
-	const audit = [
-		{ actor: 'Reviewer Agent', action: 'scored "The 3-question customer interview" at 94', time: '12m ago' },
-		{ actor: 'Maya Okafor', action: 'approved publishing gate for "Positioning is a decision"', time: '4h ago' },
-		{ actor: 'Lead Scorer', action: 're-scored 318 profiles against the ICP', time: '6h ago' },
-		{ actor: 'Cleaning Agent', action: 'flagged 2 unverified claims in "Churn is a research problem"', time: 'Yesterday' },
-		{ actor: 'Automation · Signal digest', action: 'created 6 ideas from 14 sources', time: 'Yesterday' }
-	];
+	const audit = $derived(app.activity.slice(0, 6));
 
 
 	let linkedin = $state<LinkedInStatus | null>(null);
@@ -147,6 +130,12 @@
 		if (linkedin.requiresAuth) return 'Sign in';
 		return 'Not connected';
 	}
+
+	const channels = $derived([
+		{ name: 'LinkedIn Company Page', desc: 'Publishing via the Composio connection', status: linkedinLabel(), tone: linkedin?.connected ? 'mint' : 'blue', icon: 'source' },
+		{ name: 'Cloudflare R2 control plane', desc: 'Authoritative workspace state · Cloudflare Pages', status: 'Bound', tone: 'mint', icon: 'grid' },
+		{ name: 'Convex mirror', desc: 'Outbox-driven mirror of every workspace change', status: 'Mirrored', tone: 'mint', icon: 'refresh' }
+	]);
 
 	function invite() {
 		if (!inviteEmail.trim()) return;
@@ -377,18 +366,18 @@
 
 		<section class="card overflow-hidden">
 			<div class="border-b border-line px-5 py-4">
-				<div class="text-[13px] font-semibold">Integrations</div>
-				<div class="mt-0.5 text-[9.5px] text-faint">Model providers and research tools. Keys live server-side only.</div>
+				<div class="text-[13px] font-semibold">Connected channels</div>
+				<div class="mt-0.5 text-[10.5px] text-faint">Published by this deployment. Credentials stay server-side; nothing is listed as connected unless it is configured.</div>
 			</div>
 			<div class="grid gap-0 sm:grid-cols-2">
-				{#each integrations as integration, index}
+				{#each channels as channel, index}
 					<div class="flex items-center gap-3 border-b border-line px-5 py-3 {index % 2 === 0 ? 'sm:border-r' : ''}">
-						<span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-{integration.tone}/10 text-{integration.tone}"><Icon name={integration.icon} size={14} /></span>
+						<span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-{channel.tone}/10 text-{channel.tone}"><Icon name={channel.icon} size={14} /></span>
 						<div class="min-w-0 flex-1">
-							<div class="text-[11px] font-medium">{integration.name}</div>
-							<div class="truncate text-[9px] text-faint">{integration.desc}</div>
+							<div class="text-[12px] font-medium">{channel.name}</div>
+							<div class="truncate text-[10px] text-faint">{channel.desc}</div>
 						</div>
-						<span class={['chip !py-0.5 text-[8px]', integration.tone === 'mint' ? 'chip-mint' : integration.tone === 'blue' ? 'chip-blue' : 'chip-amber']}>{integration.status}</span>
+						<span class={['chip !py-0.5 text-[8.5px]', channel.tone === 'mint' ? 'chip-mint' : channel.tone === 'lime' ? 'chip-lime' : channel.tone === 'blue' ? 'chip-blue' : 'chip-amber']}>{channel.status}</span>
 					</div>
 				{/each}
 			</div>
@@ -405,10 +394,10 @@
 				{#each audit as entry}
 					<div class="px-4 py-3">
 						<div class="flex items-center justify-between gap-2">
-							<span class="truncate text-[10.5px] font-medium">{entry.actor}</span>
-							<span class="font-mono text-[8px] text-faint">{entry.time}</span>
+							<span class="truncate text-[11px] font-medium">{entry.title}</span>
+							<span class="font-mono text-[8.5px] text-faint">{entry.time}</span>
 						</div>
-						<div class="mt-0.5 text-[9.5px] leading-relaxed text-muted">{entry.action}</div>
+						<div class="mt-0.5 text-[10px] leading-relaxed text-muted">{entry.detail}</div>
 					</div>
 				{/each}
 			</div>
@@ -424,10 +413,10 @@
 			<div class="my-3 divider"></div>
 			<div class="flex items-center justify-between text-[10.5px]">
 				<span class="text-muted">Reset workspace</span>
-				<span class="font-mono text-[9px] text-faint">v1 · seeded</span>
+				<span class="font-mono text-[9px] text-faint">{app.posts.length} posts · {app.leads.length} leads</span>
 			</div>
 			<button class="btn btn-danger btn-sm mt-3 w-full" onclick={() => resetWorkspace()}><Icon name="refresh" size={12} /> Reset my workspace</button>
-			<p class="mt-2 text-center text-[8.5px] leading-relaxed text-faint">Restores the seeded Fieldnote Studio state. Your edits are lost.</p>
+			<p class="mt-2 text-center text-[9.5px] leading-relaxed text-faint">Clears your posts, evidence, leads and profile, then rebuilds the empty framework for this account.</p>
 		</section>
 
 		<section class="card p-4">

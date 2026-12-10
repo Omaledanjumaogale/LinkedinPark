@@ -2,8 +2,24 @@
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
-	import { notify } from '$lib/store.svelte';
+	import { notify, persist } from '$lib/store.svelte';
 	import { app } from '$lib/store.svelte';
+
+	function rebalanceMix() {
+		app.analytics.formats = app.analytics.formats.map((entry) => {
+			const posts = app.posts.filter((post) => post.format === entry.format);
+			const published = posts.filter((post) => post.status === 'Published');
+			return {
+				...entry,
+				posts: posts.length,
+				avgScore: posts.length ? Math.round(posts.reduce((sum, post) => sum + post.score, 0) / posts.length) : 0,
+				engagement: published.reduce((sum, post) => sum + (post.stats?.reactions ?? 0) + (post.stats?.comments ?? 0) + (post.stats?.reposts ?? 0), 0),
+				leads: published.reduce((sum, post) => sum + (post.stats?.leads ?? 0), 0)
+			};
+		});
+		persist();
+		notify(`Format mix recomputed from ${app.posts.length} post${app.posts.length === 1 ? '' : 's'} in this workspace`, 'blue');
+	}
 	import type { Framework } from '$lib/types';
 
 	type Tab = Framework['type'] | 'all';
@@ -95,6 +111,6 @@
 				<div class="mt-0.5 text-[10px] text-faint">Every post in the workspace is tagged with one of six formats, scored and compared monthly.</div>
 			</div>
 		</div>
-		<button class="btn btn-primary btn-sm" onclick={() => notify('Format mix rebalanced for next month', 'blue')}>Rebalance my mix</button>
+		<button class="btn btn-primary btn-sm" onclick={rebalanceMix}>Rebalance my mix</button>
 	</div>
 </section>

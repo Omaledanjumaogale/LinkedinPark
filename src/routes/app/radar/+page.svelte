@@ -4,7 +4,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import MetricCard from '$lib/components/MetricCard.svelte';
-	import { app, addSource, createIdea, notify, removeSource, studio } from '$lib/store.svelte';
+	import { app, addSource, createIdea, notify, persist, removeSource, studio, syncConvexHint } from '$lib/store.svelte';
 	import { compact, ideaFromTrend } from '$lib/engine';
 	import type { SourceType, Trend } from '$lib/types';
 
@@ -24,6 +24,34 @@
 	let sourceType = $state<SourceType>('Note');
 	let sourceUrl = $state('');
 	let sourceExcerpt = $state('');
+
+	const highVelocity = $derived(app.trends.filter((trend) => trend.velocity >= 80).length);
+	const indexedCount = $derived(app.sources.filter((s) => s.status === 'Indexed').length);
+	const pendingCount = $derived(app.sources.filter((s) => s.status !== 'Indexed').length);
+	const avgRelevance = $derived(app.sources.length ? String(Math.round(app.sources.reduce((sum, s) => sum + s.relevance, 0) / app.sources.length)) : '—');
+	const hotIdeas = $derived(app.ideas.filter((idea) => idea.status !== 'Used' && idea.score >= 80).length);
+
+	function refreshRadar() {
+		persist();
+		syncConvexHint();
+		notify(`Radar refreshed · ${app.trends.length} signals · ${indexedCount} sources indexed`, 'blue');
+	}
+
+	const connectorTypes: Record<string, SourceType> = {
+		Notion: 'Note',
+		'Google Drive': 'Dataset',
+		GitHub: 'GitHub',
+		RSS: 'Web',
+		Firecrawl: 'Web',
+		Granola: 'Call'
+	};
+
+	function openConnector(connector: string) {
+		sourceType = connectorTypes[connector] ?? 'Web';
+		if (!sourceTitle.trim()) sourceTitle = `${connector} import`;
+		sourceOpen = true;
+		notify(`${connector} selected — finish adding it as a source`, 'blue');
+	}
 
 	const categories = ['All', 'Category shift', 'Contrarian', 'Audience mood', 'Revenue', 'Strategy', 'Product'];
 	const filtered = $derived(filter === 'All' ? app.trends : app.trends.filter((trend) => trend.category === filter));
@@ -58,16 +86,16 @@
 	description="Live trend velocity, news signals, competitor moves and your own evidence — ranked against the audience you actually want to reach."
 >
 	{#snippet actions()}
-		<button class="btn btn-secondary btn-sm" onclick={() => notify('Radar refreshed · 6 new signals found', 'blue')}><Icon name="refresh" size={13} /> Refresh</button>
+		<button class="btn btn-secondary btn-sm" onclick={refreshRadar}><Icon name="refresh" size={13} /> Refresh</button>
 		<button class="btn btn-primary btn-sm" onclick={() => (sourceOpen = true)}><Icon name="plus" size={13} /> Add source</button>
 	{/snippet}
 </PageHeader>
 
 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-	<MetricCard label="Signals this week" value="24" delta="8 new" note="6 are high-velocity" icon="radar" accent="mint" values={[8, 12, 10, 15, 18, 14, 20, 24]} />
-	<MetricCard label="Indexed evidence" value={String(app.sources.filter((s) => s.status === 'Indexed').length)} delta="1 pending" note={`${app.sources.reduce((sum, s) => sum + s.chunks, 0)} chunks in the brain`} icon="brain" accent="violet" values={[2, 3, 3, 4, 4, 5, 5, 6]} />
-	<MetricCard label="Avg. source relevance" value="88" delta="4 pts" note="Across approved sources" icon="target" accent="lime" values={[70, 74, 78, 80, 84, 82, 86, 88]} />
-	<MetricCard label="Ideas ready" value={String(app.ideas.filter((i) => i.status !== 'Used').length)} delta="3 hot" note="Shortlisted for the studio" icon="spark" accent="amber" values={[2, 3, 5, 4, 6, 7, 8, 8]} />
+	<MetricCard label="Signals tracked" value={String(app.trends.length)} note={`${highVelocity} high-velocity (≥80)`} icon="radar" accent="mint" values={app.trends.map((t) => t.velocity)} />
+	<MetricCard label="Indexed evidence" value={String(indexedCount)} note={`${app.sources.reduce((sum, s) => sum + s.chunks, 0)} chunks indexed${pendingCount ? ` · ${pendingCount} pending` : ''}`} icon="brain" accent="violet" />
+	<MetricCard label="Avg. source relevance" value={avgRelevance} note="Across your sources" icon="target" accent="lime" />
+	<MetricCard label="Ideas ready" value={String(app.ideas.filter((i) => i.status !== 'Used').length)} delta={hotIdeas ? `${hotIdeas} hot` : undefined} note="Shortlisted for the studio" icon="spark" accent="amber" />
 </div>
 
 <div class="mt-3 grid gap-3 xl:grid-cols-[1.55fr_1fr]">
@@ -182,7 +210,7 @@
 			</div>
 			<div class="mt-3 grid grid-cols-2 gap-1.5">
 				{#each ['Notion', 'Google Drive', 'GitHub', 'RSS', 'Firecrawl', 'Granola'] as connector}
-					<button class="rounded-lg border border-line bg-panel-2/40 px-2.5 py-2 text-left text-[9.5px] text-muted transition hover:border-line-strong hover:text-ink" onclick={() => notify(`${connector} connector is available in the production deployment`, 'blue')}>{connector}</button>
+					<button class="rounded-lg border border-line bg-panel-2/40 px-2.5 py-2 text-left text-[9.5px] text-muted transition hover:border-line-strong hover:text-ink" onclick={() => openConnector(connector)} title={`Add a ${connector} source`}>{connector}</button>
 				{/each}
 			</div>
 		</section>

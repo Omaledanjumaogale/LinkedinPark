@@ -2,7 +2,8 @@
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import MetricCard from '$lib/components/MetricCard.svelte';
-	import { app, notify, toggleAutomation } from '$lib/store.svelte';
+	import Modal from '$lib/components/Modal.svelte';
+	import { app, createAutomation, deleteAutomation, notify, toggleAutomation, updateAutomation } from '$lib/store.svelte';
 
 	const accentHex: Record<string, string> = {
 		mint: 'var(--color-mint)',
@@ -12,6 +13,73 @@
 		violet: 'var(--color-violet)',
 		rose: 'var(--color-rose)'
 	};
+
+	const liveCount = $derived(app.automations.filter((a) => a.status === 'live').length);
+	const totalRuns = $derived(app.automations.reduce((sum, a) => sum + a.runs, 0));
+	const inReview = $derived(app.posts.filter((p) => p.status === 'In review').length);
+	const inPipeline = $derived(app.posts.filter((p) => p.status === 'Draft' || p.status === 'Scheduled').length);
+	const recentRuns = $derived([...app.automations].sort((a, b) => b.runs - a.runs).slice(0, 5));
+
+	let editorOpen = $state(false);
+	let editingId = $state<string | null>(null);
+	let formName = $state('');
+	let formDescription = $state('');
+	let formTrigger = $state('Daily at 07:00');
+	let formSteps = $state('Research, Draft, Score, Route to review');
+	let formStatus = $state<'live' | 'paused' | 'draft'>('draft');
+
+	const triggerOptions = ['Daily at 07:00', 'Weekly on Monday', 'After every publish', 'When a comment arrives', 'Manual only'];
+
+	function openCreate() {
+		editingId = null;
+		formName = '';
+		formDescription = '';
+		formTrigger = triggerOptions[0];
+		formSteps = 'Research, Draft, Score, Route to review';
+		formStatus = 'draft';
+		editorOpen = true;
+	}
+
+	function openConfigure(id: string) {
+		const automation = app.automations.find((a) => a.id === id);
+		if (!automation) return;
+		editingId = id;
+		formName = automation.name;
+		formDescription = automation.description;
+		formTrigger = triggerOptions.includes(automation.trigger) ? automation.trigger : triggerOptions[0];
+		formSteps = automation.steps.join(', ');
+		formStatus = automation.status;
+		editorOpen = true;
+	}
+
+	function saveAutomation() {
+		if (!formName.trim()) {
+			notify('Give the automation a name first', 'amber');
+			return;
+		}
+		const steps = formSteps.split(',').map((step) => step.trim()).filter(Boolean);
+		if (editingId) {
+			updateAutomation(editingId, { name: formName.trim(), description: formDescription.trim(), trigger: formTrigger, steps, status: formStatus });
+		} else {
+			createAutomation({ name: formName.trim(), description: formDescription.trim(), trigger: formTrigger, steps, status: formStatus });
+		}
+		editorOpen = false;
+	}
+
+	function exportLog() {
+		const payload = {
+			exportedAt: new Date().toISOString(),
+			automations: app.automations,
+			activity: app.activity
+		};
+		const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+		const link = document.createElement('a');
+		link.href = URL.createObjectURL(blob);
+		link.download = `linkedinpark-automations-${new Date().toISOString().slice(0, 10)}.json`;
+		link.click();
+		URL.revokeObjectURL(link.href);
+		notify('Automation log exported as JSON', 'blue');
+	}
 </script>
 
 <svelte:head><title>Automations · LinkedinPark</title></svelte:head>
@@ -22,16 +90,16 @@
 	description="Scheduled research, drafting and learning loops. Every automation drafts and routes; publishing still requires a human unless you explicitly turn it on."
 >
 	{#snippet actions()}
-		<button class="btn btn-secondary btn-sm" onclick={() => notify('Automation log exported', 'blue')}><Icon name="download" size={13} /> Export log</button>
-		<button class="btn btn-primary btn-sm" onclick={() => notify('Automation builder opens in the full deployment', 'blue')}><Icon name="plus" size={13} /> New automation</button>
+		<button class="btn btn-secondary btn-sm" onclick={exportLog}><Icon name="download" size={13} /> Export log</button>
+		<button class="btn btn-primary btn-sm" onclick={openCreate}><Icon name="plus" size={13} /> New automation</button>
 	{/snippet}
 </PageHeader>
 
 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-	<MetricCard label="Live automations" value={String(app.automations.filter((a) => a.status === 'live').length)} note={`${app.automations.length} configured`} icon="workflow" accent="mint" values={[1, 2, 2, 3, 3, 3, 3, 3]} />
-	<MetricCard label="Runs this month" value="338" delta="24%" note="Across all automations" icon="activity" accent="blue" values={[120, 160, 190, 220, 260, 290, 320, 338]} />
-	<MetricCard label="Human approvals" value="94%" note="Drafts routed to review, not published" icon="shieldCheck" accent="lime" values={[80, 84, 86, 88, 90, 92, 93, 94]} />
-	<MetricCard label="Hours saved" value="46" delta="this month" note="≈ 5.5 hrs / week" icon="clock" accent="amber" values={[10, 16, 22, 28, 34, 38, 42, 46]} />
+	<MetricCard label="Live automations" value={String(liveCount)} note={`${app.automations.length} configured`} icon="workflow" accent="mint" />
+	<MetricCard label="Recorded runs" value={String(totalRuns)} note="Across all automations" icon="activity" accent="blue" />
+	<MetricCard label="Awaiting approval" value={String(inReview)} note="Drafts routed to review, not published" icon="shieldCheck" accent="lime" />
+	<MetricCard label="In the pipeline" value={String(inPipeline)} note="Drafts and scheduled posts" icon="clock" accent="amber" />
 </div>
 
 <div class="mt-3 grid gap-2.5 xl:grid-cols-2">
@@ -82,7 +150,7 @@
 					<span>·</span>
 					<span style={`color:${accentHex[automation.accent]}`}>{automation.conversion}</span>
 				</div>
-				<button class="btn btn-ghost btn-sm !py-1 !px-2 text-[9px]" onclick={() => notify(`${automation.name} configuration opened`, 'blue')}>Configure <Icon name="arrowUpRight" size={10} /></button>
+				<button class="btn btn-ghost btn-sm !py-1 !px-2 text-[9px]" onclick={() => openConfigure(automation.id)}>Configure <Icon name="arrowUpRight" size={10} /></button>
 			</div>
 		</article>
 	{/each}
@@ -91,7 +159,7 @@
 		<span class="grid h-11 w-11 place-items-center rounded-xl border border-mint/20 bg-mint/8 text-mint"><Icon name="plus" size={18} /></span>
 		<h3 class="mt-4 text-[13px] font-semibold">Compose your own</h3>
 		<p class="mt-1.5 max-w-xs text-[10.5px] leading-relaxed text-muted">Chain research, drafting, scoring and routing steps with guardrails. Publishing stays a human gate by default.</p>
-		<button class="btn btn-secondary btn-sm mt-4" onclick={() => notify('The visual builder ships with the production deployment', 'blue')}>Open builder</button>
+		<button class="btn btn-secondary btn-sm mt-4" onclick={openCreate}>Create automation</button>
 	</article>
 </div>
 
@@ -99,27 +167,56 @@
 	<div class="flex items-center justify-between border-b border-line px-5 py-4">
 		<div>
 			<div class="text-[13px] font-semibold">Recent automation runs</div>
-			<div class="mt-0.5 text-[10px] text-faint">Full audit trail of every automated step</div>
+			<div class="mt-0.5 text-[10px] text-faint">Recorded runs across your automations, busiest first</div>
 		</div>
-		<span class="chip chip-mint !py-0.5 text-[8.5px]">all gates passed</span>
+		<span class="chip chip-mint !py-0.5 text-[8.5px]">{liveCount} live</span>
 	</div>
 	<div class="divide-y divide-line">
-		{#each [
-			{ name: 'Daily signal digest', detail: '14 sources scanned · 6 signals · 2 ideas created', time: 'Today, 07:00', tone: 'mint', icon: 'radar' },
-			{ name: 'Comment-to-DM funnel', detail: '4 comments detected · 2 Tier 1 · DMs drafted for approval', time: 'Yesterday, 18:24', tone: 'blue', icon: 'send' },
-			{ name: 'Weekly content autopilot', detail: '5 drafts generated · scores 88–94 · routed to review', time: 'Fri, 15:00', tone: 'violet', icon: 'studio' },
-			{ name: 'Post-publish learning loop', detail: '3 posts compared to baseline · hook pattern updated', time: 'Nov 18, 09:00', tone: 'amber', icon: 'chart' },
-			{ name: 'Daily signal digest', detail: '12 sources scanned · 4 signals · 1 idea created', time: 'Nov 17, 07:00', tone: 'mint', icon: 'radar' }
-		] as log}
-			<div class="flex items-center gap-3 px-5 py-3">
-				<span class="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-{log.tone}/10 text-{log.tone}"><Icon name={log.icon} size={12} /></span>
-				<div class="min-w-0 flex-1">
-					<div class="text-[11px] font-medium">{log.name}</div>
-					<div class="mt-0.5 truncate text-[9.5px] text-faint">{log.detail}</div>
+		{#if recentRuns.length === 0}
+			<div class="px-5 py-6 text-center text-[11px] text-faint">No automations yet. Create one to start recording runs.</div>
+		{:else}
+			{#each recentRuns as automation}
+				<div class="flex items-center gap-3 px-5 py-3">
+					<span class="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-panel-2 text-mint"><Icon name="workflow" size={12} /></span>
+					<div class="min-w-0 flex-1">
+						<div class="text-[11px] font-medium">{automation.name}</div>
+						<div class="mt-0.5 truncate text-[9.5px] text-faint">{automation.runs} recorded runs · {automation.trigger} · outcome {automation.conversion}</div>
+					</div>
+					<span class="font-mono text-[9px] text-faint">{automation.lastRun}</span>
+					<span class="hidden sm:block chip chip-mint !py-0.5 text-[8px]">{automation.status}</span>
 				</div>
-				<span class="font-mono text-[9px] text-faint">{log.time}</span>
-				<span class="hidden sm:block chip chip-mint !py-0.5 text-[8px]">ok</span>
-			</div>
-		{/each}
+			{/each}
+		{/if}
 	</div>
 </section>
+
+<Modal open={editorOpen} title={editingId ? 'Configure automation' : 'New automation'} description="Drafts and routes only — publishing stays a human gate." onclose={() => (editorOpen = false)}>
+	<div class="space-y-3">
+		<label class="block"><span class="label">Name</span><input class="input" bind:value={formName} placeholder="e.g. Weekly competitor digest" /></label>
+		<label class="block"><span class="label">What it does</span><textarea class="input" rows="3" bind:value={formDescription} placeholder="Describe the job this automation owns…"></textarea></label>
+		<div class="grid gap-3 sm:grid-cols-2">
+			<label class="block"><span class="label">Trigger</span>
+				<select class="select" bind:value={formTrigger}>
+					{#each triggerOptions as option}<option>{option}</option>{/each}
+				</select>
+			</label>
+			<label class="block"><span class="label">Status</span>
+				<select class="select" bind:value={formStatus}>
+					<option value="draft">Draft</option>
+					<option value="live">Live</option>
+					<option value="paused">Paused</option>
+				</select>
+			</label>
+		</div>
+		<label class="block"><span class="label">Steps (comma separated)</span><input class="input" bind:value={formSteps} placeholder="Research, Draft, Score, Route to review" /></label>
+		<div class="flex items-center justify-between gap-2 pt-1">
+			{#if editingId}
+				<button class="btn btn-ghost btn-sm !text-rose" onclick={() => { const id = editingId; editorOpen = false; if (id && confirm('Delete this automation? Its recorded runs are removed with it.')) deleteAutomation(id); }}>Delete automation</button>
+			{:else}<span></span>{/if}
+			<div class="flex gap-2">
+			<button class="btn btn-ghost btn-sm" onclick={() => (editorOpen = false)}>Cancel</button>
+			<button class="btn btn-primary btn-sm" onclick={saveAutomation}>{editingId ? 'Save changes' : 'Create automation'}</button>
+			</div>
+		</div>
+	</div>
+</Modal>

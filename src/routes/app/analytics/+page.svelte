@@ -2,13 +2,22 @@
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import MetricCard from '$lib/components/MetricCard.svelte';
-	import { app, notify } from '$lib/store.svelte';
-	import { compact, formatDate } from '$lib/engine';
+	import { goto } from '$app/navigation';
+	import { app, notify, studio } from '$lib/store.svelte';
+
+	function buildFromWinner() {
+		if (!best) return;
+		studio.settings.topic = best.title;
+		studio.settings.format = best.format;
+		notify(`Winner "${best.title.slice(0, 48)}" loaded into the studio`, 'mint');
+		goto('/app/studio');
+	}
+	import { compact, formatDate, weeklySeries } from '$lib/engine';
 	import type { Post } from '$lib/types';
 
 	type Ranked = Post & { engagement: number; engRate: number; performance: number };
 
-	const series = $derived(app.analytics.series);
+	const series = $derived(weeklySeries(app.posts));
 	const visible = $derived(series.slice(-12));
 	const w = 760;
 	const h = 240;
@@ -350,7 +359,7 @@
 					{#if bestFormat?.posts}<span class="chip !py-1 text-[8.5px]">Format: {bestFormat.format}</span>{/if}
 					<span class="chip !py-1 text-[8.5px]">{best.engRate.toFixed(1)}% engagement</span>
 				</div>
-				<a href="/app/studio" class="btn btn-secondary btn-sm mt-3" onclick={() => notify('Winner loaded as a studio starting point', 'mint')}><Icon name="spark" size={12} /> Build the next one from this winner</a>
+				<button class="btn btn-secondary btn-sm mt-3" onclick={buildFromWinner}><Icon name="spark" size={12} /> Build the next one from this winner</button>
 			{/if}
 		</div>
 	</div>

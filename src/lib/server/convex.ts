@@ -45,6 +45,8 @@ export type ConvexHealth = {
 	ping?: unknown;
 	error?: string;
 	disabled?: boolean;
+	unreachable?: boolean;
+	hint?: string;
 };
 
 export async function convexHealth(): Promise<ConvexHealth> {
@@ -60,14 +62,48 @@ export async function convexHealth(): Promise<ConvexHealth> {
 			// non-JSON body (e.g. HTML error page)
 		}
 		if (!response.ok) {
-			// Convex disables deployments that exceed free-plan limits; surface
-			// that instead of a bare connected:false.
-			const disabled = /free plan|plan limits|disabled/i.test(text);
+			// Convex disables deployments that exceed free-plan limits; the HTTP
+			// ping then returns an opaque 500 while a query names the real cause.
+			// Probe one harmless query so monitoring reports `disabled` truthfully
+			// instead of a bare Server Error.
+			let disabled = /free plan|plan limits|disabled|exceeded/i.test(text);
+			let error = data.code || `HTTP ${response.status}`;
+			if (!disabled) {
+				try {
+					const cloud = serverEnv.convexUrl;
+					if (cloud) {
+						const probe = await fetch(`${cloud}/api/query`, {
+							method: 'POST',
+							headers: { 'content-type': 'application/json' },
+							body: JSON.stringify({ path: 'ecosystem:listInstances', args: {}, format: 'json' })
+						});
+						const probeData = (await probe.json().catch(() => ({}))) as { status?: string; errorMessage?: string };
+						if (/free plan|plan limits|exceeded/i.test(probeData.errorMessage ?? '')) {
+							disabled = true;
+							error = 'free_plan_limits_exceeded';
+						} else if (probeData.status === 'success') {
+							// HTTP actions are broken but queries work: deployment is reachable.
+							return { ok: true, configured: true, ping: { ...data, via: 'query' } };
+						}
+					}
+				} catch {
+					// keep the ping-derived diagnosis
+				}
+			}
+			// The public Convex API sanitizes deployment failures to
+			// "[Request ID: …] Server Error" — the detailed cause (e.g. free-plan
+			// disablement) is only visible in dashboard logs. Normalize that
+			// signature and say so instead of leaking a raw, unactionable string.
+			const platformServerError = /Server Error/.test(error);
 			return {
 				ok: false,
 				configured: true,
-				error: data.code || `HTTP ${response.status}`,
+				error: platformServerError ? 'server_error' : error,
 				disabled: disabled || undefined,
+				unreachable: platformServerError || undefined,
+				hint: platformServerError
+					? 'Ping and queries both return a platform Server Error. The detailed cause is only in the Convex dashboard logs — free-plan limit disablement returns exactly this signature. The app is fail-open on R2 meanwhile.'
+					: undefined,
 				ping: data
 			};
 		}

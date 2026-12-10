@@ -3,7 +3,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import AgentTrace from '$lib/components/AgentTrace.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
-	import { app, notify } from '$lib/store.svelte';
+	import { app, notify, persist } from '$lib/store.svelte';
 
 	let selected = $state<string | null>(app.runs[0]?.id ?? null);
 	let query = $state('');
@@ -19,26 +19,41 @@
 	const run = $derived(app.runs.find((item) => item.id === selected) ?? null);
 	const totals = $derived({
 		runs: app.agents.reduce((sum, agent) => sum + agent.runs, 0),
-		avg: Math.round(app.agents.reduce((sum, agent) => sum + agent.avgScore, 0) / app.agents.length),
-		online: app.agents.filter((agent) => agent.status === 'online').length
+		avg: app.agents.length ? Math.round(app.agents.reduce((sum, agent) => sum + agent.avgScore, 0) / app.agents.length) : 0,
+		online: app.agents.filter((agent) => agent.status === 'online').length,
+		idle: app.agents.filter((agent) => agent.status === 'idle').length,
+		training: app.agents.filter((agent) => agent.status === 'training').length,
+		pipelineRuns: app.runs.length,
+		tokens: app.runs.reduce((sum, run) => sum + run.tokens, 0)
 	});
+
+	function healthCheck() {
+		persist();
+		notify(`Health check complete · ${totals.online} online · ${totals.idle} idle · ${totals.training} training`, 'blue');
+	}
+
+	function assignAgent(agentId: string, agentName: string) {
+		app.agents = app.agents.map((agent) => (agent.id === agentId && agent.status !== 'online' ? { ...agent, status: 'online' as const } : agent));
+		persist();
+		notify(`${agentName} is online and assigned to the next pipeline run`, 'mint');
+	}
 </script>
 
 <svelte:head><title>Agent Roster · LinkedinPark</title></svelte:head>
 
 <PageHeader
 	eyebrow="Agent roster"
-	title="Twelve specialists, one production line."
+	title="{app.agents.length} specialists, one production line."
 	description="Each agent owns a narrow mandate, a model and explicit tools. Runs are logged with tokens, cost and score so every draft is auditable."
 >
 	{#snippet actions()}
-		<button class="btn btn-secondary btn-sm" onclick={() => notify('All agents health-checked · 11 online, 1 idle', 'blue')}><Icon name="refresh" size={13} /> Health check</button>
+		<button class="btn btn-secondary btn-sm" onclick={healthCheck}><Icon name="refresh" size={13} /> Health check</button>
 		<a class="btn btn-primary btn-sm" href="/app/studio"><Icon name="spark" size={13} /> Run a pipeline</a>
 	{/snippet}
 </PageHeader>
 
 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-	{#each [{ label: 'Agents online', value: `${totals.online}/12`, note: '1 idle · health-checked hourly', icon: 'agents', accent: 'mint', values: [8, 9, 10, 10, 11, 11, 11, 11] }, { label: 'Total runs', value: totals.runs.toLocaleString(), note: 'Across all specialists', icon: 'activity', accent: 'blue', values: [400, 800, 1300, 1900, 2600, 3400, 4400, 5400] }, { label: 'Avg. output score', value: String(totals.avg), note: 'Weighted by agent volume', icon: 'target', accent: 'lime', values: [74, 78, 80, 84, 86, 88, 90, 92] }, { label: 'Avg. latency', value: '2.4s', note: 'p50 across the pipeline', icon: 'clock', accent: 'amber', values: [3.4, 3.2, 3.0, 2.9, 2.8, 2.6, 2.5, 2.4] }] as stat}
+	{#each [{ label: 'Agents online', value: `${totals.online}/${app.agents.length}`, note: `${totals.idle} idle · ${totals.training} training`, icon: 'agents', accent: 'mint' }, { label: 'Total runs', value: totals.runs.toLocaleString(), note: 'Across all specialists', icon: 'activity', accent: 'blue' }, { label: 'Avg. output score', value: String(totals.avg), note: 'Mean across the roster', icon: 'target', accent: 'lime' }, { label: 'Pipeline runs logged', value: String(totals.pipelineRuns), note: `${totals.tokens.toLocaleString()} tokens recorded`, icon: 'clock', accent: 'amber' }] as stat}
 		<section class="card card-hover p-4">
 			<div class="flex items-center gap-2">
 				<span class="grid h-7 w-7 place-items-center rounded-lg bg-{stat.accent}/10 text-{stat.accent}"><Icon name={stat.icon} size={13} /></span>
@@ -91,7 +106,7 @@
 			</div>
 			<div class="mt-2 flex items-center justify-between">
 				<span class="font-mono text-[8px] text-faint">{agent.model}</span>
-				<button class="btn btn-ghost btn-sm !py-1 !px-2 text-[9px] text-mint" onclick={() => notify(`${agent.name} assigned to the next pipeline run`, 'blue')}>Assign</button>
+				<button class="btn btn-ghost btn-sm !py-1 !px-2 text-[9px] text-mint" onclick={() => assignAgent(agent.id, agent.name)}>{agent.status === 'online' ? 'Assigned' : 'Assign to next run'}</button>
 			</div>
 		</article>
 	{/each}

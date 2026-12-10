@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NAV_REGISTRY, NAV_REGISTRY_SIZE, visibleNavItems, navGroupEmoji } from '../src/lib/navigation.ts';
 
-test('the central registry holds exactly 51 emoji-first entries (§25)', () => {
+test('the central registry holds exactly 52 emoji-first entries (§25)', () => {
 	assert.equal(NAV_REGISTRY.length, NAV_REGISTRY_SIZE);
-	assert.equal(NAV_REGISTRY.length, 51);
+	assert.equal(NAV_REGISTRY.length, 52);
 });
 
 test('every entry leads with an emoji and a valid in-app href', () => {

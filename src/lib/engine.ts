@@ -1,6 +1,8 @@
 import type {
+	AnalyticsPoint,
 	DraftSettings,
 	Lead,
+	Post,
 	PostFormat,
 	ProfileAudit,
 	ScoreBreakdown,
@@ -378,6 +380,48 @@ export function initials(name: string): string {
 		.slice(0, 2)
 		.map((part) => part[0]?.toUpperCase() ?? '')
 		.join('');
+}
+
+/**
+ * Weekly momentum derived from the workspace's own published posts.
+ * Buckets are calendar weeks (Monday start) ending with the current week;
+ * empty weeks stay zero so charts honestly show gaps instead of invented
+ * traffic. Used by the dashboard and analytics instead of stored series.
+ */
+export function weeklySeries(posts: Post[], weeks = 52): AnalyticsPoint[] {
+	const dayMs = 86_400_000;
+	const now = new Date();
+	const mondayOf = (date: Date): number => {
+		const copy = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+		const offset = (copy.getDay() + 6) % 7; // Monday = 0
+		return copy.getTime() - offset * dayMs;
+	};
+	const currentMonday = mondayOf(now);
+	const buckets: AnalyticsPoint[] = [];
+	for (let i = weeks - 1; i >= 0; i -= 1) {
+		const start = new Date(currentMonday - i * 7 * dayMs);
+		buckets.push({
+			label: start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+			impressions: 0,
+			engagement: 0,
+			leads: 0
+		});
+	}
+	const firstMonday = currentMonday - (weeks - 1) * 7 * dayMs;
+	for (const post of posts) {
+		if (post.status !== 'Published') continue;
+		const iso = post.publishedAt ?? post.scheduledAt;
+		if (!iso) continue;
+		const when = new Date(iso);
+		if (Number.isNaN(when.getTime()) || when.getTime() > now.getTime()) continue;
+		const index = Math.floor((mondayOf(when) - firstMonday) / (7 * dayMs));
+		if (index < 0 || index >= weeks) continue;
+		const bucket = buckets[index];
+		bucket.impressions += post.stats?.impressions ?? 0;
+		bucket.engagement += (post.stats?.reactions ?? 0) + (post.stats?.comments ?? 0) + (post.stats?.reposts ?? 0);
+		bucket.leads += post.stats?.leads ?? 0;
+	}
+	return buckets;
 }
 
 export function uid(prefix = 'id'): string {

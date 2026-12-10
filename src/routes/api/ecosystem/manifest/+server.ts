@@ -34,8 +34,8 @@ export const GET: RequestHandler = ({ url }) => {
 			database: 'Cloudflare R2 (authoritative) + Convex mirror',
 			hosting: 'Cloudflare Pages',
 			ai: 'AGNES AI (OpenAI-compatible)',
-			identity: 'E-WIN central user ID with deterministic local fallback',
-			wallet: 'E-WIN central wallet with durable retry outbox'
+			identity: 'E-WIN central user ID when the resolver is configured, deterministic local fallback otherwise (see /api/health affiliate.identityResolver)',
+			wallet: 'Local R2 affiliate ledger of record with durable E-WIN central-wallet mirror outbox when EWIN_WALLET_CREDIT_URL is configured (see /api/health affiliate.centralWallet)'
 		},
 		capabilities: [
 			'content',
@@ -49,7 +49,8 @@ export const GET: RequestHandler = ({ url }) => {
 			'oauth:google',
 			'oauth:github',
 			'affiliate:25-percent-lifetime',
-			'wallet:ewin',
+			'wallet:local-ledger+ewin-mirror',
+			'skill-passport',
 			'checkout:ewin',
 			'pwa:installable',
 			'offline:fallback',

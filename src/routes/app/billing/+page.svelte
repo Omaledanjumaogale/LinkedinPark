@@ -10,6 +10,13 @@
 	const members = $derived(app.workspace.members);
 
 	const current = $derived(PLANS.find((entry) => entry.name === app.workspace.plan.plan) ?? PLANS[0]);
+	const renewalLabel = $derived.by(() => {
+		const renewal = app.workspace.plan.renewal;
+		if (!renewal) return 'One-time 14-day pass · no active renewal date yet';
+		const date = new Date(renewal);
+		if (Number.isNaN(date.getTime())) return 'One-time 14-day pass · renewal date on file';
+		return `One-time 14-day pass · expires ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+	});
 	const postPolicy = $derived(ui.admin ? 'Unlimited posts as super admin.' : 'Capped at 3 LinkedIn posts per day.');
 	const features = $derived([
 		...current.features,
@@ -36,9 +43,9 @@
 </PageHeader>
 
 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-	<MetricCard label="Plan" value={`₦${current.price.toLocaleString()}`} note="One-time 14-day pass · expires {new Date(app.workspace.plan.renewal).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}" icon="billing" accent="mint" />
+	<MetricCard label="Plan" value={`₦${current.price.toLocaleString()}`} note={renewalLabel} icon="billing" accent="mint" />
 	<MetricCard label="Seats" value="{app.workspace.seatsUsed}/{app.workspace.seats}" note={`${app.workspace.seats - app.workspace.seatsUsed} available to invite`} icon="leads" accent="blue" />
-	<MetricCard label="AI runs this month" value={usage[0].used.toLocaleString()} note={`of ${usage[0].limit.toLocaleString()} included`} icon="spark" accent="lime" values={[120, 260, 400, 620, 900, 1200, 1500, usage[0].used]} />
+	<MetricCard label="AI runs this month" value={usage[0].used.toLocaleString()} note={`of ${usage[0].limit.toLocaleString()} included`} icon="spark" accent="lime" />
 	<MetricCard label="Invoices" value={String(invoices.length)} note="All paid · no open balance" icon="check" accent="amber" />
 </div>
 

@@ -10,7 +10,9 @@
 	let { eyebrow, title, description, actions, children }: Props = $props();
 </script>
 
-<header class="mb-7 flex flex-col gap-5 border-b border-line pb-6 md:flex-row md:items-end md:justify-between">
+<!-- A div, not a header: the app shell already owns the single header landmark,
+     and a second one reads as a duplicated header bar. -->
+<div class="mb-7 flex flex-col gap-5 border-b border-line pb-6 md:flex-row md:items-end md:justify-between">
 	<div class="min-w-0">
 		{#if eyebrow}
 			<div class="eyebrow mb-2.5">{eyebrow}</div>
@@ -24,4 +26,4 @@
 	{#if actions}
 		<div class="flex shrink-0 flex-wrap items-center gap-2">{@render actions()}</div>
 	{/if}
-</header>
+</div>

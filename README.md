@@ -68,10 +68,11 @@ npm run audit:width
 | Calendar | Month/agenda views, scheduling, cadence, best windows, autopilot week |
 | Lead Engine | Pipeline, 5-dimension scoring, tiers, AI notes, stage advancement |
 | Profile Lab | Section audit, headline lab, CTA playbook, featured sequencing |
+| Skill Passport | Evidenced vs self-declared skills linked to the E-WIN identity, pillars as suggestions, JSON export |
 | Voice & Brand | Positioning, beliefs, pillars, banned words, guardrails, cadence |
 | Library | Posts, ideas and sources with search, filters, duplication and CSV export |
 | Agent Roster | 12 specialists with models, tools, latency, runs and traces |
-| Automations | Pause/resume live automations with an audit trail |
+| Automations | Create/configure automations, pause/resume, JSON log export, derived run counters |
 | Analytics | Ranked posts, reach/engagement/leads, funnel, formats, hooks, CSV |
 | Frameworks | 20 playbooks: hooks, formats, headlines, CTAs |
 | Affiliate Wallet | Central E-WIN ID, permanent referral link, downline, 25% ledger |

@@ -22,6 +22,15 @@ export type Member = {
 	status: 'active' | 'invited';
 };
 
+export type SkillEntry = {
+	id: string;
+	name: string;
+	/** Self-rated proficiency, 1 (working) to 5 (authority). */
+	level: number;
+	/** Optional proof link or achievement note backing the claim. */
+	proof: string;
+};
+
 export type Workspace = {
 	name: string;
 	slug: string;
@@ -32,6 +41,12 @@ export type Workspace = {
 	plan: Subscription;
 	members: Member[];
 	timezone: string;
+	/** Skill passport entries (see /app/passport). Optional for older snapshots. */
+	skills?: SkillEntry[];
+	/** Publishing guardrail: automations may draft/schedule but never publish without approval. */
+	requireApproval?: boolean;
+	/** Publishing guardrail: drafts may only cite approved evidence. */
+	blockUnverifiedEvidence?: boolean;
 };
 
 export type User = {
@@ -217,6 +232,8 @@ export type ProfileAudit = {
 	featuredScore: number;
 	experienceScore: number;
 	sections: ProfileSection[];
+	/** Headline variants saved from the formula lab. Optional for older snapshots. */
+	headlineVariants?: string[];
 };
 
 export type Activity = {

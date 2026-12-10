@@ -7,6 +7,7 @@ import { pullWorkspaceState, pushWorkspaceState, registerEcosystemInstance, stat
 import type {
 	AgentRun,
 	AppState,
+	Automation,
 	DraftSettings,
 	Idea,
 	Lead,
@@ -598,6 +599,38 @@ export function updateProfileSection(key: string, score: number, recommendation:
 	});
 	persist();
 	notify('Profile section rescored');
+}
+
+export function createAutomation(input: { name: string; description: string; trigger: string; steps: string[]; status: 'live' | 'paused' | 'draft' }): void {
+	app.automations = [
+		{
+			id: uid('automation'),
+			name: input.name,
+			description: input.description,
+			trigger: input.trigger,
+			steps: input.steps.length ? input.steps : ['Research', 'Draft', 'Review'],
+			status: input.status,
+			runs: 0,
+			lastRun: 'Never',
+			conversion: '—',
+			accent: 'mint'
+		},
+		...app.automations
+	];
+	persist();
+	notify(`Automation "${input.name}" created`);
+}
+
+export function updateAutomation(id: string, patch: Partial<Automation>): void {
+	app.automations = app.automations.map((automation) => (automation.id === id ? { ...automation, ...patch } : automation));
+	persist();
+	notify('Automation updated');
+}
+
+export function deleteAutomation(id: string): void {
+	app.automations = app.automations.filter((automation) => automation.id !== id);
+	persist();
+	notify('Automation deleted', 'amber');
 }
 
 export function toggleAutomation(id: string): void {

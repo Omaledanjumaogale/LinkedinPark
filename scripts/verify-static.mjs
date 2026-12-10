@@ -26,6 +26,7 @@ const STATIC_ROUTES = {
 	'/app/library': 'app/library.html',
 	'/app/leads': 'app/leads.html',
 	'/app/profile': 'app/profile.html',
+	'/app/passport': 'app/passport.html',
 	'/app/voice': 'app/voice.html',
 	'/app/agents': 'app/agents.html',
 	'/app/automations': 'app/automations.html',

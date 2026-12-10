@@ -117,7 +117,10 @@ export function createInitialState(): AppState {
 				],
 				invoices: []
 			},
-			members: []
+			members: [],
+			skills: [],
+			requireApproval: true,
+			blockUnverifiedEvidence: true
 		},
 		user: { name: '', email: '', role: 'Owner', hue: 168, initials: 'LP' },
 		posts: [],

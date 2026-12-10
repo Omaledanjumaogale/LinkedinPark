@@ -471,7 +471,7 @@
 				<span class="font-mono text-[8.5px] text-faint">4 gates</span>
 			</div>
 			<div class="mt-3 space-y-2">
-				{#each [{ label: 'Score ≥ 86', pass: scored.total >= 86 }, { label: 'Evidence verified', pass: citations.length > 0 }, { label: 'Voice locked', pass: true }, { label: 'Human approval', pass: false }] as check}
+				{#each [{ label: 'Score ≥ 86', pass: scored.total >= 86 }, { label: 'Evidence verified', pass: citations.length > 0 }, { label: 'Voice locked', pass: studio.settings.useVoice && Boolean(app.voice.positioning.trim()) }, { label: 'Human approval', pass: false }] as check}
 					<div class="flex items-center gap-2 text-[10.5px] {check.pass ? 'text-muted' : 'text-faint'}">
 						<span class={['grid h-4 w-4 place-items-center rounded-full border', check.pass ? 'border-mint/30 bg-mint/10 text-mint' : 'border-line text-faint']}>
 							<Icon name={check.pass ? 'check' : 'clock'} size={8} />

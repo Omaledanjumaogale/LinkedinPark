@@ -138,10 +138,39 @@
 	]);
 
 	function invite() {
-		if (!inviteEmail.trim()) return;
-		notify(`Invite sent to ${inviteEmail} as ${inviteRole}`, 'blue');
+		const email = inviteEmail.trim().toLowerCase();
+		if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+			notify('Enter a valid work email to invite', 'amber');
+			return;
+		}
+		if (app.workspace.members.some((m) => m.email.toLowerCase() === email)) {
+			notify(`${email} is already a workspace member`, 'amber');
+			return;
+		}
+		let hue = 0;
+		for (const char of email) hue = (hue * 31 + char.charCodeAt(0)) % 360;
+		const name = email.split('@')[0].replace(/\./g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
+		app.workspace.members = [...app.workspace.members, { id: `inv-${Date.now()}`, name, email, role: inviteRole, hue, status: 'invited' }];
+		app.workspace.seatsUsed = app.workspace.members.length;
+		persist();
+		notify(`Invite recorded for ${email} as ${inviteRole} — seat reserved`, 'blue');
 		inviteEmail = '';
 		inviteOpen = false;
+	}
+
+	function changeMemberRole(memberId: string, role: string) {
+		app.workspace.members = app.workspace.members.map((m) => (m.id === memberId ? { ...m, role: role as typeof m.role } : m));
+		persist();
+		notify('Member role updated', 'blue');
+	}
+
+	function removeMember(member: { id: string; name: string; role: string }) {
+		if (member.role === 'Owner') return;
+		if (!confirm(`Remove ${member.name} from this workspace? Their seat is freed immediately.`)) return;
+		app.workspace.members = app.workspace.members.filter((m) => m.id !== member.id);
+		app.workspace.seatsUsed = app.workspace.members.length;
+		persist();
+		notify(`${member.name} removed from the workspace`, 'amber');
 	}
 </script>
 
@@ -178,14 +207,14 @@
 			</div>
 			<div class="mt-4 grid gap-4 sm:grid-cols-2">
 				<label class="flex items-start gap-2.5 rounded-lg border border-line bg-panel-2/40 p-3">
-					<input type="checkbox" checked class="mt-0.5 accent-mint" />
+					<input type="checkbox" checked={app.workspace.requireApproval !== false} class="mt-0.5 accent-mint" onchange={(e) => { app.workspace.requireApproval = e.currentTarget.checked; persist(); notify(e.currentTarget.checked ? 'Human approval gate on' : 'Human approval gate off', 'blue'); }} />
 					<span>
 						<span class="block text-[11px] font-medium">Require human approval to publish</span>
 						<span class="mt-0.5 block text-[9px] leading-relaxed text-faint">Automations may draft and schedule, never publish without an owner’s click.</span>
 					</span>
 				</label>
 				<label class="flex items-start gap-2.5 rounded-lg border border-line bg-panel-2/40 p-3">
-					<input type="checkbox" checked class="mt-0.5 accent-mint" />
+					<input type="checkbox" checked={app.workspace.blockUnverifiedEvidence !== false} class="mt-0.5 accent-mint" onchange={(e) => { app.workspace.blockUnverifiedEvidence = e.currentTarget.checked; persist(); notify(e.currentTarget.checked ? 'Unverified evidence blocked' : 'Unverified evidence allowed', 'blue'); }} />
 					<span>
 						<span class="block text-[11px] font-medium">Block unverified evidence</span>
 						<span class="mt-0.5 block text-[9px] leading-relaxed text-faint">Drafts can only cite claims marked approved in the evidence library.</span>
@@ -217,10 +246,12 @@
 							</div>
 							<div class="truncate text-[9px] text-faint">{member.email}</div>
 						</div>
-						<select class="select !w-[104px] !py-1.5 !text-[10px]" value={member.role}>
-							{#each ['Owner', 'Admin', 'Editor', 'Analyst'] as role}<option>{role}</option>{/each}
+						<select class="select !w-[104px] !py-1.5 !text-[10px]" value={member.role} disabled={member.role === 'Owner'} title={member.role === 'Owner' ? 'Owner role is fixed' : 'Member role'} onchange={(e) => changeMemberRole(member.id, e.currentTarget.value)}>
+							{#each member.role === 'Owner' ? ['Owner'] : ['Admin', 'Editor', 'Analyst'] as role}<option>{role}</option>{/each}
 						</select>
-						<button class="btn btn-ghost btn-sm !px-2" title="Remove member"><Icon name="trash" size={12} /></button>
+						{#if member.role !== 'Owner'}
+						<button class="btn btn-ghost btn-sm !px-2" title="Remove member" aria-label={`Remove ${member.name}`} onclick={() => removeMember(member)}><Icon name="trash" size={12} /></button>
+					{/if}
 					</div>
 				{/each}
 			</div>

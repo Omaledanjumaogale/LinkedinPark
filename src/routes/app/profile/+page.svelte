@@ -2,7 +2,8 @@
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import ScoreRing from '$lib/components/ScoreRing.svelte';
-	import { app, notify, updateProfileSection } from '$lib/store.svelte';
+	import Modal from '$lib/components/Modal.svelte';
+	import { app, notify, persist, updateProfileSection } from '$lib/store.svelte';
 	import { auditProfile } from '$lib/engine';
 
 	const headlineFormulas = [
@@ -32,6 +33,97 @@
 		updateProfileSection(key, next, section.recommendation);
 	}
 
+	let rewriteOpen = $state(false);
+	let rewriteTitle = $state('');
+	let rewriteVariants = $state<string[]>([]);
+	let variantCopied = $state(false);
+
+	const workspaceSignals = $derived([
+		{ label: 'Published posts', value: String(app.posts.filter((p) => p.status === 'Published').length), tone: 'text-mint' },
+		{ label: 'Tier 1–2 leads', value: String(app.leads.filter((l) => l.tier <= 2).length), tone: 'text-blue' },
+		{ label: 'Profile audit score', value: `${audit.total}/100`, tone: 'text-lime' },
+		{ label: 'Sections passing', value: `${audit.pass} of ${app.profile.sections.length}`, tone: 'text-amber' }
+	]);
+
+	const checklist = $derived(
+		app.profile.sections.map((section) => ({
+			label: `${section.label} clears the 80-point bar (${section.score})`,
+			done: section.score >= 80
+		}))
+	);
+
+	function reaudit() {
+		persist();
+		notify(`Audit refreshed · ${audit.pass} of ${app.profile.sections.length} sections pass · weakest: ${audit.weakest}`, 'blue');
+	}
+
+	function exportChecklist() {
+		const lines = [
+			'# LinkedinPark — Profile Lab checklist',
+			'',
+			`Profile audit score: ${audit.total}/100`,
+			'',
+			...checklist.map((item) => `- [${item.done ? 'x' : ' '}] ${item.label}`),
+			'',
+			...app.profile.sections.map((section) => `## ${section.label} — ${section.score}/100\n\nDiagnosis: ${section.diagnosis}\n\nRecommended rewrite: ${section.recommendation}`),
+			'',
+			'## Saved headline variants',
+			...(app.profile.headlineVariants ?? []).map((variant) => `- ${variant}`)
+		];
+		const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+		const link = document.createElement('a');
+		link.href = URL.createObjectURL(blob);
+		link.download = 'linkedinpark-profile-checklist.md';
+		link.click();
+		URL.revokeObjectURL(link.href);
+		notify('Checklist exported as Markdown');
+	}
+
+	function currentSectionText(key: string): string {
+		if (key === 'headline') return app.profile.headline;
+		if (key === 'about') return app.profile.about.split('\n')[0] ?? '';
+		if (key === 'featured') return app.profile.featured;
+		return app.profile.experience;
+	}
+
+	function generateRewrites(key: string, label: string, recommendation: string) {
+		const current = currentSectionText(key).trim();
+		const belief = app.voice.beliefs[0]?.trim();
+		const variants = [
+			recommendation,
+			current ? current.split(/[.!?]\s+/)[0] + '. ' + recommendation : recommendation,
+			belief ? `${belief} ${recommendation}` : recommendation
+		];
+		rewriteTitle = `${label} — 3 rewrites`;
+		rewriteVariants = [...new Set(variants.filter(Boolean))];
+		rewriteOpen = true;
+	}
+
+	async function copyText(text: string, savedMarker: () => void) {
+		try {
+			await navigator.clipboard.writeText(text);
+			savedMarker();
+		} catch {
+			notify('Clipboard unavailable', 'amber');
+		}
+	}
+
+	function saveHeadlineVariant(text: string) {
+		const existing = app.profile.headlineVariants ?? [];
+		if (existing.includes(text)) {
+			notify('That headline variant is already saved', 'amber');
+			return;
+		}
+		app.profile.headlineVariants = [...existing, text];
+		persist();
+		notify(`Headline variant saved (${app.profile.headlineVariants.length} stored)`, 'mint');
+	}
+
+	function removeHeadlineVariant(text: string) {
+		app.profile.headlineVariants = (app.profile.headlineVariants ?? []).filter((variant) => variant !== text);
+		persist();
+	}
+
 	async function copyCta(index: number, text: string) {
 		try {
 			await navigator.clipboard.writeText(text);
@@ -51,8 +143,8 @@
 	description="Audited section by section against your positioning — with tested headline formulas and CTAs you can apply in minutes."
 >
 	{#snippet actions()}
-		<button class="btn btn-secondary btn-sm" onclick={() => notify('Full audit refreshed · 3 fixes available', 'blue')}><Icon name="refresh" size={13} /> Re-audit</button>
-		<button class="btn btn-primary btn-sm" onclick={() => notify('Checklist exported to your library')}><Icon name="download" size={13} /> Export checklist</button>
+		<button class="btn btn-secondary btn-sm" onclick={reaudit}><Icon name="refresh" size={13} /> Re-audit</button>
+		<button class="btn btn-primary btn-sm" onclick={exportChecklist}><Icon name="download" size={13} /> Export checklist</button>
 	{/snippet}
 </PageHeader>
 
@@ -81,29 +173,22 @@
 		</section>
 
 		<section class="card p-4">
-			<div class="text-[12px] font-semibold">Visitor math</div>
+			<div class="text-[12px] font-semibold">Workspace signals</div>
 			<div class="mt-3 space-y-2 text-[10.5px]">
-				{#each [['Weekly profile views', '4,820', 'mint'], ['Views → lead intent', '6.6%', 'blue'], ['Intent → DM or connect', '42%', 'lime'], ['Connect → meeting', '20%', 'amber']] as [label, value, tone]}
+				{#each workspaceSignals as signal}
 					<div class="flex items-center justify-between">
-						<span class="text-muted">{label}</span>
-						<span class="stat-number text-[12px] text-{tone}">{value}</span>
+						<span class="text-muted">{signal.label}</span>
+						<span class="stat-number text-[12px] {signal.tone}">{signal.value}</span>
 					</div>
 				{/each}
 			</div>
-			<p class="mt-3 border-t border-line pt-2.5 text-[9px] leading-relaxed text-faint">Every point of profile quality compounds through this funnel before content does.</p>
+			<p class="mt-3 border-t border-line pt-2.5 text-[9px] leading-relaxed text-faint">Live counts from this workspace — every point of profile quality compounds before content does.</p>
 		</section>
 
 		<section class="card p-4">
 			<div class="text-[12px] font-semibold">Conversion checklist</div>
 			<div class="mt-3 space-y-2">
-				{#each [
-					{ label: 'Headline leads with buyer outcome', done: true },
-					{ label: 'About opens with a belief, not a bio', done: true },
-					{ label: 'Featured leads with a lead magnet', done: false },
-					{ label: 'Experience has outcome lines', done: true },
-					{ label: 'Banner reinforces positioning', done: false },
-					{ label: 'CTA above the fold on mobile', done: false }
-				] as item}
+				{#each checklist as item}
 					<div class="flex items-center gap-2 text-[10px] {item.done ? 'text-muted' : 'text-faint'}">
 						<span class={['grid h-4 w-4 place-items-center rounded-full border', item.done ? 'border-mint/30 bg-mint/10 text-mint' : 'border-line']}>
 							<Icon name={item.done ? 'check' : 'clock'} size={8} />
@@ -143,7 +228,7 @@
 						</div>
 						<div class="flex flex-col justify-center gap-2 rounded-xl border border-line bg-panel-2/30 p-3">
 							<button class="btn btn-primary btn-sm w-full" onclick={() => rescore(section.key)}><Icon name="wand" size={12} /> Apply recommended fix</button>
-							<button class="btn btn-secondary btn-sm w-full" onclick={() => notify('Rewrite queued for the review agent', 'blue')}>Generate 3 rewrites</button>
+							<button class="btn btn-secondary btn-sm w-full" onclick={() => generateRewrites(section.key, section.label, section.recommendation)}><Icon name="wand" size={12} /> Generate 3 rewrites</button>
 							<p class="text-center text-[8.5px] leading-relaxed text-faint">Applying the fix rescores the section and updates the funnel.</p>
 						</div>
 					</div>
@@ -174,13 +259,25 @@
 						<p class="mt-2.5 text-[10px] text-faint">{formula.fit}</p>
 					</div>
 					<div class="flex flex-col justify-center gap-2">
-						<button class="btn btn-secondary btn-sm" onclick={() => notify(`“${formula.name}” headline saved as a variant`, 'blue')}>Save as variant</button>
-						<button class="btn btn-ghost btn-sm" onclick={() => notify('Headline A/B test scheduled for next week', 'blue')}>Schedule A/B test</button>
+						<button class="btn btn-secondary btn-sm" onclick={() => saveHeadlineVariant(formula.example)}>Save as variant</button>
+						<button class="btn btn-ghost btn-sm" onclick={() => copyText(formula.example, () => notify('Headline copied to clipboard', 'mint'))}><Icon name="copy" size={12} /> Copy headline</button>
 						<div class="mt-1 rounded-lg border border-line bg-panel-2/40 p-2.5 text-center">
-							<div class="font-mono text-[8px] uppercase tracking-wider text-faint">Est. profile-view lift</div>
-							<div class="stat-number mt-1 text-[20px] text-mint">+{12 + formulaTab * 3}%</div>
-							<div class="text-[8px] text-faint">vs. current headline</div>
+							<div class="font-mono text-[8px] uppercase tracking-wider text-faint">Current headline score</div>
+							<div class="stat-number mt-1 text-[20px] text-mint">{app.profile.headlineScore}</div>
+							<div class="text-[8px] text-faint">from your section audit</div>
 						</div>
+						{#if (app.profile.headlineVariants ?? []).length}
+							<div class="w-full space-y-1.5 text-left">
+								<div class="font-mono text-[8px] uppercase tracking-wider text-faint">Saved variants ({app.profile.headlineVariants?.length})</div>
+								{#each app.profile.headlineVariants ?? [] as variant}
+									<div class="flex items-start gap-2 rounded-md border border-line bg-panel-2/40 px-2 py-1.5">
+										<span class="min-w-0 flex-1 text-[10px] leading-snug text-muted">{variant}</span>
+										<button class="shrink-0 text-faint hover:text-mint" title="Copy variant" aria-label="Copy headline variant" onclick={() => copyText(variant, () => notify('Variant copied', 'mint'))}><Icon name="copy" size={10} /></button>
+										<button class="shrink-0 text-faint hover:text-rose" title="Remove variant" aria-label="Remove headline variant" onclick={() => removeHeadlineVariant(variant)}><Icon name="x" size={10} /></button>
+									</div>
+								{/each}
+							</div>
+						{/if}
 					</div>
 				</div>
 			</div>
@@ -225,3 +322,17 @@
 		</section>
 	</div>
 </div>
+
+<Modal open={rewriteOpen} title={rewriteTitle} description="Generated locally from your audit recommendation, current copy and voice beliefs. Copy the one that fits, then apply it on LinkedIn." onclose={() => (rewriteOpen = false)}>
+	<div class="space-y-2.5">
+		{#each rewriteVariants as variant, index}
+			<div class="rounded-lg border border-line bg-panel-2/40 p-3">
+				<div class="flex items-center justify-between gap-2">
+					<span class="font-mono text-[8.5px] uppercase tracking-wider text-faint">Variant {index + 1}</span>
+					<button class="btn btn-ghost btn-sm !py-1 !px-2 text-[9px]" onclick={() => copyText(variant, () => { variantCopied = true; setTimeout(() => (variantCopied = false), 1500); })}><Icon name={variantCopied ? 'check' : 'copy'} size={10} /> {variantCopied ? 'Copied' : 'Copy'}</button>
+				</div>
+				<p class="mt-1.5 text-[11.5px] leading-relaxed text-muted">{variant}</p>
+			</div>
+		{/each}
+	</div>
+</Modal>

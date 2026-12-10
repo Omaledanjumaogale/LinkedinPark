@@ -21,7 +21,7 @@ export type NavItem = {
 };
 
 export const NAV_REGISTRY: NavItem[] = [
-	// ── Workspace modules (15) ─────────────────────────────────────────────
+	// ── Workspace modules (16) ─────────────────────────────────────────────
 	{ emoji: '🏠', label: 'Command Center', href: '/app', group: 'Workspace', visibility: 'authed' },
 	{ emoji: '✍️', label: 'Content Studio', href: '/app/studio', group: 'Workspace', visibility: 'authed' },
 	{ emoji: '📡', label: 'Research Radar', href: '/app/radar', group: 'Workspace', visibility: 'authed' },
@@ -29,6 +29,7 @@ export const NAV_REGISTRY: NavItem[] = [
 	{ emoji: '📚', label: 'Evidence Library', href: '/app/library', group: 'Workspace', visibility: 'authed' },
 	{ emoji: '🎯', label: 'Lead Engine', href: '/app/leads', group: 'Workspace', visibility: 'authed' },
 	{ emoji: '🧪', label: 'Profile Lab', href: '/app/profile', group: 'Workspace', visibility: 'authed' },
+	{ emoji: '🪪', label: 'Skill Passport', href: '/app/passport', group: 'Workspace', visibility: 'authed' },
 	{ emoji: '🎙️', label: 'Voice & Brand', href: '/app/voice', group: 'Workspace', visibility: 'authed' },
 	{ emoji: '🤖', label: 'Agent Roster', href: '/app/agents', group: 'Workspace', visibility: 'authed' },
 	{ emoji: '⚙️', label: 'Automations', href: '/app/automations', group: 'Workspace', visibility: 'authed' },
@@ -85,7 +86,7 @@ export const NAV_REGISTRY: NavItem[] = [
 	{ emoji: '📲', label: 'Install the app', href: '/app', group: 'Public', hint: 'PWA install', visibility: 'public' }
 ];
 
-export const NAV_REGISTRY_SIZE = 51;
+export const NAV_REGISTRY_SIZE = 52;
 
 /** Emoji badge for a nav group, derived from its first member. */
 export function navGroupEmoji(group: string): string {
@@ -106,7 +107,7 @@ export function visibleNavItems(viewer: { authenticated: boolean; admin: boolean
  */
 const SIDEBAR_LAYOUT: { title: string; caption: string; hrefs: string[] }[] = [
 	{ title: 'Create', caption: 'Research to draft', hrefs: ['/app', '/app/studio', '/app/calendar', '/app/library'] },
-	{ title: 'Grow', caption: 'Signal to pipeline', hrefs: ['/app/radar', '/app/leads', '/app/analytics', '/app/profile', '/app/voice'] },
+	{ title: 'Grow', caption: 'Signal to pipeline', hrefs: ['/app/radar', '/app/leads', '/app/analytics', '/app/profile', '/app/passport', '/app/voice'] },
 	{
 		title: 'Operate',
 		caption: 'System and account',

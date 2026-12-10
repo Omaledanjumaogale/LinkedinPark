@@ -18,7 +18,9 @@ export const GET: RequestHandler = async () => {
 				configured: convex.configured,
 				connected: convex.ok,
 				error: convex.error ?? (convex.ok ? null : 'unreachable or plan-limited'),
-				disabled: convex.disabled
+				disabled: convex.disabled ?? null,
+				unreachable: convex.unreachable ?? null,
+				hint: convex.hint ?? null
 			},
 			ai: {
 				provider: 'agnes',

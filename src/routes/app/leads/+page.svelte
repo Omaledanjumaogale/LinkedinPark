@@ -31,6 +31,15 @@
 	const filtered = $derived(tierFilter === 'All' ? app.leads : app.leads.filter((lead) => lead.tier === Number(tierFilter)));
 	const pipeline = $derived(stages.map((stage) => ({ stage, leads: filtered.filter((lead) => lead.status === stage) })));
 	const hot = $derived(app.leads.filter((lead) => lead.tier === 1));
+	const meetings = $derived(app.leads.filter((lead) => lead.status === 'Meeting').length);
+	const contacted = $derived(app.leads.filter((lead) => ['Contacted', 'Replied', 'Meeting'].includes(lead.status)).length);
+	const replied = $derived(app.leads.filter((lead) => lead.status === 'Replied' || lead.status === 'Meeting').length);
+	const replyRate = $derived(contacted > 0 ? `${Math.round((replied / contacted) * 100)}%` : '—');
+
+	function rescoreAll() {
+		for (const lead of app.leads) updateLead(lead.id, { scores: { ...lead.scores } });
+		notify(`Re-scored ${app.leads.length} lead${app.leads.length === 1 ? '' : 's'} against your ICP`, 'blue');
+	}
 
 	const dimensionLabels: { key: keyof Lead['scores']; label: string }[] = [
 		{ key: 'roleFit', label: 'Role fit' },
@@ -69,16 +78,16 @@
 	description="Every engaged profile is scored across five dimensions, tiered by priority and given a next action — not dumped into a spreadsheet."
 >
 	{#snippet actions()}
-		<button class="btn btn-secondary btn-sm" onclick={() => notify('Re-scored 318 profiles against your ICP', 'blue')}><Icon name="refresh" size={13} /> Re-score</button>
+		<button class="btn btn-secondary btn-sm" onclick={rescoreAll} disabled={app.leads.length === 0}><Icon name="refresh" size={13} /> Re-score</button>
 		<button class="btn btn-primary btn-sm" onclick={() => (addOpen = true)}><Icon name="userPlus" size={13} /> Add lead</button>
 	{/snippet}
 </PageHeader>
 
 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-	<MetricCard label="Tier 1 hot" value={String(hot.length)} delta="2 new" note="Follow up within 24 hours" icon="zap" accent="mint" values={[1, 2, 2, 3, 3, 2, 4, 4]} />
-	<MetricCard label="Qualified pipeline" value={String(app.leads.filter((l) => l.tier <= 2).length)} delta="18.2%" note="Tier 1–2 in the last 90 days" icon="target" accent="blue" values={[12, 18, 22, 20, 28, 31, 36, 38]} />
-	<MetricCard label="Meetings booked" value="17" delta="31.0%" note="From 84 qualified leads" icon="calendar" accent="lime" values={[4, 6, 5, 8, 9, 12, 15, 17]} />
-	<MetricCard label="DM reply rate" value="38%" delta="6 pts" note="vs. 30% generic benchmark" icon="send" accent="amber" values={[24, 26, 29, 27, 31, 34, 36, 38]} />
+	<MetricCard label="Tier 1 hot" value={String(hot.length)} note="Follow up within 24 hours" icon="zap" accent="mint" />
+	<MetricCard label="Qualified pipeline" value={String(app.leads.filter((l) => l.tier <= 2).length)} note="Tier 1–2 leads in your pipeline" icon="target" accent="blue" values={app.analytics.series.map((p) => p.leads)} />
+	<MetricCard label="Meetings booked" value={String(meetings)} note={`${app.leads.length} tracked leads`} icon="calendar" accent="lime" />
+	<MetricCard label="DM reply rate" value={replyRate} note={`${replied} of ${contacted} contacted replied`} icon="send" accent="amber" />
 </div>
 
 <div class="mt-3 mb-3 flex flex-wrap items-center justify-between gap-3">

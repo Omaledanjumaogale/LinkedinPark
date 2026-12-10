@@ -28,6 +28,37 @@
 	$effect(() => {
 		expanded = !expandable;
 	});
+
+	// Preview-local interactions: the ⋯ menu and reaction row must respond to
+	// clicks instead of being inert decoration.
+	let menuOpen = $state(false);
+	let copied = $state(false);
+	let liked = $state(false);
+	let reposted = $state(false);
+	let commented = $state(false);
+	let sent = $state(false);
+
+	async function copyPostText() {
+		try {
+			await navigator.clipboard.writeText(body + (hashtags.length ? '\n\n' + hashtags.join(' ') : ''));
+			copied = true;
+			setTimeout(() => (copied = false), 1600);
+		} catch {
+			copied = false;
+		}
+		menuOpen = false;
+	}
+
+	function toggleReaction(which: 'like' | 'repost' | 'comment' | 'send') {
+		if (which === 'like') liked = !liked;
+		else if (which === 'repost') reposted = !reposted;
+		else if (which === 'comment') commented = !commented;
+		else {
+			sent = true;
+			void copyPostText();
+			setTimeout(() => (sent = false), 1600);
+		}
+	}
 </script>
 
 <div class="overflow-hidden rounded-xl border border-ink/10 bg-panel-2">
@@ -45,7 +76,21 @@
 				<Icon name="globe" size={10} />
 			</div>
 		</div>
-		<button class="text-faint hover:text-ink" aria-label="Post options"><Icon name="more" size={17} /></button>
+		<div class="relative shrink-0">
+			<button class="text-faint hover:text-ink" aria-label="Post options" aria-expanded={menuOpen} onclick={() => (menuOpen = !menuOpen)}><Icon name="more" size={17} /></button>
+			{#if menuOpen}
+				<div class="absolute right-0 top-7 z-10 w-44 rounded-lg border border-line bg-panel p-1 shadow-xl" role="menu">
+					<button class="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[11.5px] text-ink hover:bg-ink/5" onclick={copyPostText} role="menuitem">
+						<Icon name={copied ? 'check' : 'copy'} size={12} /> {copied ? 'Copied' : 'Copy post text'}
+					</button>
+					{#if expandable}
+						<button class="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[11.5px] text-ink hover:bg-ink/5" onclick={() => { expanded = !expanded; menuOpen = false; }} role="menuitem">
+							<Icon name="plus" size={12} /> {expanded ? 'Collapse post' : 'Expand post'}
+						</button>
+					{/if}
+				</div>
+			{/if}
+		</div>
 	</div>
 
 	<div class="px-4 pb-3 pt-3">
@@ -101,18 +146,22 @@
 			<div class="flex items-center gap-1">
 				<span class="grid h-4 w-4 place-items-center rounded-full bg-blue text-[8px] text-white">👍</span>
 				<span class="grid -ml-1 h-4 w-4 place-items-center rounded-full bg-rose text-[8px] text-white">♥</span>
-				<span class="ml-1">{compact(stats.reactions || 0)}</span>
+				<span class="ml-1">{compact((stats.reactions || 0) + (liked ? 1 : 0))}</span>
 			</div>
 			<div class="flex gap-2">
-				<span>{compact(stats.comments || 0)} comments</span>
+				<span>{compact((stats.comments || 0) + (commented ? 1 : 0))} comments</span>
 				<span>·</span>
-				<span>{compact(stats.reposts || 0)} reposts</span>
+				<span>{compact((stats.reposts || 0) + (reposted ? 1 : 0))} reposts</span>
 			</div>
 		</div>
 		<div class="grid grid-cols-4 border-b border-ink/8">
-			{#each [['thumb', 'Like'], ['comment', 'Comment'], ['repeat', 'Repost'], ['send', 'Send']] as [icon, label]}
-				<button class="flex items-center justify-center gap-1.5 py-2.5 text-[11px] font-medium text-muted hover:bg-ink/5 hover:text-ink">
-					<Icon name={icon} size={14} /> {label}
+			{#each [['thumb', 'Like', 'like', liked], ['comment', 'Comment', 'comment', commented], ['repeat', 'Repost', 'repost', reposted], ['send', sent ? 'Copied' : 'Send', 'send', sent]] as [icon, label, action, active]}
+				<button
+					class={['flex items-center justify-center gap-1.5 py-2.5 text-[11px] font-medium transition hover:bg-ink/5', active ? 'text-blue' : 'text-muted hover:text-ink']}
+					aria-pressed={Boolean(active)}
+					onclick={() => toggleReaction(action as 'like' | 'repost' | 'comment' | 'send')}
+				>
+					<Icon name={String(icon)} size={14} /> {label}
 				</button>
 			{/each}
 		</div>

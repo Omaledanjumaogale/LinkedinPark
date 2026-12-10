@@ -8,11 +8,14 @@
 	import Modal from '$lib/components/Modal.svelte';
 	import WorkspaceModeSwitch from '$lib/components/WorkspaceModeSwitch.svelte';
 	import { app, createIdea, studio, ui } from '$lib/store.svelte';
-	import { compact, formatDate, relativeDate } from '$lib/engine';
+	import { compact, formatDate, relativeDate, weeklySeries } from '$lib/engine';
 	import type { PostFormat } from '$lib/types';
 
-	const series = $derived(app.analytics.series);
-	const visible = $derived(series.slice(-12));
+	const series = $derived(weeklySeries(app.posts));
+	let range = $state<'12w' | '6m' | '1y'>('12w');
+	const rangeWeeks = $derived(range === '12w' ? 12 : range === '6m' ? 26 : 52);
+	const rangeLabel = $derived(range === '12w' ? 'last 12 weeks' : range === '6m' ? 'last 6 months' : 'last 12 months');
+	const visible = $derived(series.slice(-rangeWeeks));
 	const w = 720;
 	const h = 210;
 	const max = $derived(Math.max(1, ...visible.map((p) => p.impressions)) * 1.08);
@@ -106,15 +109,15 @@
 		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
 			<div>
 				<div class="text-[13px] font-semibold">Reach and engagement</div>
-				<div class="mt-0.5 text-[10.5px] text-faint">Impressions and qualified leads, last 12 weeks</div>
+				<div class="mt-0.5 text-[10.5px] text-faint">Impressions and qualified leads, {rangeLabel} · {visible.length} weeks of data</div>
 			</div>
 			<div class="flex items-center gap-3">
 				<div class="flex items-center gap-1.5 text-[9.5px] text-muted"><span class="h-1.5 w-1.5 rounded-full bg-mint"></span> Impressions</div>
 				<div class="flex items-center gap-1.5 text-[9.5px] text-muted"><span class="h-1.5 w-1.5 rounded-full bg-blue"></span> Leads</div>
-				<div class="flex rounded-md border border-line bg-panel-2 p-0.5">
-					<button class="rounded px-2 py-1 text-[9.5px] text-ink">12w</button>
-					<button class="rounded px-2 py-1 text-[9.5px] text-faint">6m</button>
-					<button class="rounded px-2 py-1 text-[9.5px] text-faint">1y</button>
+				<div class="flex rounded-md border border-line bg-panel-2 p-0.5" role="group" aria-label="Chart range">
+					{#each [['12w', '12w'], ['6m', '6m'], ['1y', '1y']] as [value, label]}
+						<button class={['rounded px-2 py-1 text-[9.5px] transition', range === value ? 'bg-ink/8 text-ink' : 'text-faint hover:text-muted']} aria-pressed={range === value} onclick={() => (range = value as typeof range)}>{label}</button>
+					{/each}
 				</div>
 			</div>
 		</div>

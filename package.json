@@ -33,5 +33,9 @@
   "dependencies": {
     "@composio/core": "^0.32.0",
     "convex": "^1.51.0"
+  },
+  "overrides": {
+    "ws": "^8.23.1",
+    "undici": "^7.30.1"
   }
 }

@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { goto } from '$app/navigation';
 import { createInitialState, planById, STATE_VERSION } from '$lib/data/seed';
 import { createWorkspace } from '$lib/data/workspace';

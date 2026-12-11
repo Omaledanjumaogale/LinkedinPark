@@ -8,7 +8,7 @@
 	import AgentTrace from '$lib/components/AgentTrace.svelte';
 	import { app, notify, runPipeline, saveDraftFromStudio, schedulePost, studio, updatePost } from '$lib/store.svelte';
 	import LinkedInPush from '$lib/components/LinkedInPush.svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { formatDate, generatePost, scorePost } from '$lib/engine';
 	import type { PostFormat } from '$lib/types';
 

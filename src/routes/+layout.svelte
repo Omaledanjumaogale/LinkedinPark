@@ -2,7 +2,7 @@
 	import '../app.css';
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { hydrate } from '$lib/store.svelte';
 	import { registerPwa } from '$lib/pwa';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { app, ui } from '$lib/store.svelte';
 	import { NAV_REGISTRY, mobileNavItems, sidebarSections } from '$lib/navigation';
 	import Avatar from './Avatar.svelte';

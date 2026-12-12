@@ -9,7 +9,7 @@
 
 	let { children }: { children: Snippet } = $props();
 
-	const path = $derived($page.url.pathname);
+	const path = $derived(page.url.pathname);
 	// Marketing and the app shell render their own toggle in the header. Pages
 	// without a header get a floating control so the theme is always reachable.
 	const floating = $derived(path !== '/' && !path.startsWith('/app') && !path.startsWith('/admin'));

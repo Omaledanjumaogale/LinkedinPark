@@ -42,8 +42,8 @@
 	}
 
 	onMount(() => {
-		const message = $page.url.searchParams.get('linkedin');
-		if (message) linkedinNotice = { tone: $page.url.searchParams.get('tone') === 'ok' ? 'ok' : 'error', text: message };
+		const message = page.url.searchParams.get('linkedin');
+		if (message) linkedinNotice = { tone: page.url.searchParams.get('tone') === 'ok' ? 'ok' : 'error', text: message };
 		void loadLinkedIn();
 	});
 

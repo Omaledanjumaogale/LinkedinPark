@@ -1,4 +1,10 @@
 declare module '$app/env/private' {
+  export const PUBLIC_CONVEX_SITE_URL: string | undefined;
+  export const PUBLIC_CONVEX_URL: string | undefined;
+  export const PUBLIC_EWIN_ECOSYSTEM_URL: string | undefined;
+  export const PUBLIC_EWIN_HUB_URL: string | undefined;
+  export const PUBLIC_SITE_URL: string | undefined;
+
   export const ADMIN_SESSION_SECRET: string | undefined;
   export const AFFILIATE_COMMISSION_PERCENT: string | undefined;
   export const AGNES_API_BASE_URL: string | undefined;
@@ -35,4 +41,12 @@ declare module '$app/env/private' {
   export const SUPER_ADMIN_NAME: string | undefined;
   export const SUPER_ADMIN_PASSWORD: string | undefined;
   export const SUPER_ADMIN_TITLE: string | undefined;
+}
+
+declare module '$app/env/public' {
+  export const PUBLIC_CONVEX_SITE_URL: string | undefined;
+  export const PUBLIC_CONVEX_URL: string | undefined;
+  export const PUBLIC_EWIN_ECOSYSTEM_URL: string | undefined;
+  export const PUBLIC_EWIN_HUB_URL: string | undefined;
+  export const PUBLIC_SITE_URL: string | undefined;
 }

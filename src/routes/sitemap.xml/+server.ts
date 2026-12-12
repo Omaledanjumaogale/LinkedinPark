@@ -1,4 +1,4 @@
-import { env as publicEnv } from '$app/env/public';
+import * as publicEnv from '$app/env/public';
 import type { RequestHandler } from './$types';
 
 // Prerendered at build time: sitemaps are crawled, not browsed, so they should

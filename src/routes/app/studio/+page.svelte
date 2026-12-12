@@ -153,12 +153,12 @@
 
 	// LinkedIn OAuth return handling (?linkedin=connected|message)
 	$effect(() => {
-		const result = $page.url.searchParams.get('linkedin');
+		const result = page.url.searchParams.get('linkedin');
 		if (!result) return;
 		if (result === 'connected') notify('LinkedIn connected — push posts directly from the studio');
 		else notify(result, 'amber');
 		// strip the query so a refresh does not re-toast
-		const clean = new URL($page.url);
+		const clean = new URL(page.url.href);
 		clean.searchParams.delete('linkedin');
 		history.replaceState({}, '', clean);
 	});

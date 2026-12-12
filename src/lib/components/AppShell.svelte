@@ -14,7 +14,7 @@
 	type Props = { children: Snippet };
 	let { children }: Props = $props();
 
-	const pathname = $derived($page.url.pathname);
+	const pathname = $derived(page.url.pathname);
 	const plan = $derived(app.workspace.plan);
 	const viewer = $derived({ authenticated: ui.authenticated, admin: ui.admin });
 	const sections = $derived(sidebarSections(viewer));

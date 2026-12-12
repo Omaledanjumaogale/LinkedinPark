@@ -12,7 +12,7 @@
 	let email = $state('');
 	let password = $state('');
 	let signingIn = $state(false);
-	const formError = $derived(($page.form as { message?: string } | null)?.message ?? '');
+	const formError = $derived((page.form as { message?: string } | null)?.message ?? '');
 
 	type Workspace = { id?: string; name?: string; plan?: string; planStatus?: string; ownerEmail?: string; posts?: number; published?: number; onboarded?: boolean; lastSeen?: number };
 	type Audit = { actor?: string; action?: string; detail?: string; at?: number };

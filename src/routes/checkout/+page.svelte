@@ -13,7 +13,7 @@
 	const price = $derived(`₦${chosen.price.toLocaleString()}`);
 
 	onMount(() => {
-		planId = $page.url.searchParams.get('plan') ?? 'full';
+		planId = page.url.searchParams.get('plan') ?? 'full';
 		const target = new URL(CENTRAL_CHECKOUT);
 		target.searchParams.set('plan', chosen.id);
 		target.searchParams.set('source', 'linkedinpark');

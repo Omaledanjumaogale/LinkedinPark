@@ -1,4 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
+import * as env from '$app/env/private';
 
 /**
  * R2 is the durable data plane for LinkedIn connection state, discovered
@@ -13,7 +14,10 @@ type Platform = RequestEvent['platform'];
 const memory = new Map<string, string>();
 
 function bucket(platform: Platform): R2Bucket | null {
-	return platform?.env?.linkedinpark_state ?? null;
+	// Kit3 adapter-cloudflare does not populate event.platform; the binding
+	// arrives through the init env ($app/env/private). Platform kept as a
+	// dev-only fallback.
+	return (env.linkedinpark_state as unknown as R2Bucket | undefined) ?? platform?.env?.linkedinpark_state ?? null;
 }
 
 export function durableStoreAvailable(platform: Platform): boolean {

@@ -5,6 +5,7 @@ declare module '$app/env/private' {
   export const PUBLIC_EWIN_HUB_URL: string | undefined;
   export const PUBLIC_SITE_URL: string | undefined;
 
+  export const linkedinpark_state: string | undefined;
   export const ADMIN_SESSION_SECRET: string | undefined;
   export const AFFILIATE_COMMISSION_PERCENT: string | undefined;
   export const AGNES_API_BASE_URL: string | undefined;
